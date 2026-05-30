@@ -11,6 +11,10 @@ build/
 # --- Virtual Environment ---
 venv/
 .venv/
+build_venv/
+
+# --- Settings (API keys, passwords) ---
+settings.json
 
 # --- OS ---
 Thumbs.db

@@ -236,12 +236,6 @@ mark{background:var(--orange);color:#000;border-radius:2px;padding:0 2px}
       <div class="filters" id="sidebarFilters">
         <span class="fi active" data-filter="all" title="Показать все документы">📋 Все</span>
         <span class="fi" data-filter="starred" title="Только отмеченные звёздочкой">⭐ Избранное</span>
-        <span class="fi" data-filter="analysis" title="Лабораторные анализы">🧪 Анализы</span>
-        <span class="fi" data-filter="prescription" title="Рецепты и назначения">💊 Рецепты</span>
-        <span class="fi" data-filter="diagnosis" title="Диагнозы и заключения">🩺 Диагноз</span>
-        <span class="fi" data-filter="xray" title="Рентген, МРТ, КТ, УЗИ">🩻 Снимки</span>
-        <span class="fi" data-filter="discharge" title="Выписные эпикризы">📄 Выписки</span>
-        <span class="fi" data-filter="other" title="Прочие документы">📁 Другое</span>
       </div>
     </div>
     <div class="sidebar-section" id="sidebarTagsSection" style="display:none">
@@ -442,7 +436,7 @@ mark{background:var(--orange);color:#000;border-radius:2px;padding:0 2px}
             </div>
             <input type="text" id="newCatIcon" placeholder="своя" maxlength="2" style="width:50px;padding:6px;border-radius:var(--r-sm);border:1px solid var(--bd);background:var(--bg3);color:var(--text);font-size:12px;text-align:center" oninput="document.getElementById('iconPickerPopup').querySelector('.ipick-active')?.classList.remove('ipick-active');document.getElementById('iconPickerBtn').textContent=this.value||'📁'">
           </div>
-          <button class="btn btn-sm btn-primary" onclick="addCustomCategory()">➕</button>
+          <button class="btn btn-sm btn-primary" onclick="addCategory()">➕</button>
         </div>
       </div>
       <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" id="set_disable_hints" onchange="localStorage.setItem('meddoc_hints_disabled',this.checked?'1':'')"> Отключить подсказки при запуске</label></div>
@@ -457,9 +451,58 @@ mark{background:var(--orange);color:#000;border-radius:2px;padding:0 2px}
 <script>
 // ═══════════ STATE ═══════════
 let documents=[],currentFilter='all',currentTag='',currentPatient='all',currentDocId=null,ws=null,wsPingInterval=null;
-const ICON={analysis:'📊',prescription:'💊',diagnosis:'📋',radiology:'🩻',discharge:'📄',other:'📁'};
-const LABEL={analysis:'Анализ',prescription:'Рецепт',diagnosis:'Диагноз',radiology:'Снимок',discharge:'Выписка',other:'Документ'};
-function icon(t){return ICON[t]||'📁'}function tlabel(t){return LABEL[t]||'Документ'}
+// ═══════════ КАТЕГОРИИ ДОКУМЕНТОВ ═══════════
+const DEFAULT_CATEGORIES=[
+  {id:'analysis',label:'Анализы',icon:'🧪',builtin:true},
+  {id:'prescription',label:'Рецепты',icon:'💊',builtin:true},
+  {id:'diagnosis',label:'Диагноз',icon:'🩺',builtin:true},
+  {id:'xray',label:'Снимки',icon:'🩻',builtin:true},
+  {id:'discharge',label:'Выписки',icon:'📄',builtin:true},
+  {id:'other',label:'Другое',icon:'📁',builtin:true}
+];
+function loadAllCategories(){
+  try{
+    var raw=localStorage.getItem('meddoc_categories');
+    if(raw){var cats=JSON.parse(raw);if(Array.isArray(cats)&&cats.length)return cats}
+  }catch(e){}
+  // Первый запуск: миграция из старого формата
+  try{
+    var oldRaw=localStorage.getItem('meddoc_custom_categories');
+    if(oldRaw){
+      var oldCats=JSON.parse(oldRaw);
+      if(Array.isArray(oldCats)&&oldCats.length){
+        // Приводим к новому формату: label → id
+        var merged=JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+        oldCats.forEach(function(o){
+          if(!merged.find(function(m){return m.id===o.label||m.id.toLowerCase()===o.label.toLowerCase()})){
+            merged.push({id:o.label,label:o.label,icon:o.icon||'📁',builtin:false})
+          }
+        });
+        saveAllCategories(merged);
+        try{localStorage.removeItem('meddoc_custom_categories')}catch(ex){}
+        return merged
+      }
+    }
+  }catch(e){}
+  // Начальные значения
+  saveAllCategories(JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)));
+  return JSON.parse(JSON.stringify(DEFAULT_CATEGORIES))
+}
+function saveAllCategories(cats){
+  try{localStorage.setItem('meddoc_categories',JSON.stringify(cats))}catch(e){}
+}
+function getCat(id){
+  var cats=loadAllCategories();
+  return cats.find(function(c){return c.id===id})||null
+}
+function icon(id){
+  var c=getCat(id);
+  return c?c.icon:'📁'
+}
+function tlabel(id){
+  var c=getCat(id);
+  return c?c.label:'Документ'
+}
 function sizeF(b){if(!b)return'0 B';if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(0)+' KB';return(b/1048576).toFixed(1)+' MB'}
 function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML}
 function periodLabel(ds){if(!ds)return'Без даты';const d=new Date(ds+'T00:00:00'),n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()),dd=Math.floor((t-d)/86400000);if(dd===0)return'Сегодня';if(dd===1)return'Вчера';if(dd<7)return'На этой неделе';const ms=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];return d.getFullYear()===n.getFullYear()?ms[d.getMonth()]+' '+d.getFullYear():ms[d.getMonth()]+' '+d.getFullYear()}
@@ -717,7 +760,7 @@ function updatePatientName(){
   if(sorted.length){el.textContent='👤 '+sorted[0][0];el.style.display='inline'}
   else el.style.display='none'
 }
-function renderAll(){updatePatientName();renderTimeline();renderTagFilters();document.getElementById('docCount').textContent=documents.length+' документов'}
+function renderAll(){updatePatientName();renderTimeline();renderTagFilters();renderCategoryFilters();document.getElementById('docCount').textContent=documents.length+' документов'}
 async function toggleStar(id){
   const d=documents.find(x=>x.id===id);if(!d)return;
   const val=d.starred?0:1;
@@ -771,7 +814,7 @@ function setCategoryFilter(f){
   currentTag=''; // сбрасываем тег при выборе категории
   document.querySelectorAll('#sidebarFilters .fi').forEach(function(e){e.classList.toggle('active',e.dataset.filter===f)});
   document.querySelectorAll('#sidebarTagFilters .tg').forEach(function(e){e.classList.remove('active')});
-  window.currentFilter=f;
+  currentFilter=f;
   renderTimeline()
 };
 document.querySelectorAll('.fi[data-filter]').forEach(el=>{el.addEventListener('click',function(){setCategoryFilter(this.dataset.filter)})});
@@ -807,7 +850,7 @@ function setTagFilter(tag){
   // Сбрасываем категорию
   document.querySelectorAll('#sidebarFilters .fi').forEach(function(e){e.classList.remove('active');document.querySelector('[data-filter="all"]').classList.add('active')});
   document.querySelectorAll('#sidebarTagFilters .tg').forEach(function(e){e.classList.toggle('active',e.dataset.tag&&currentTag&&e.dataset.tag.toLowerCase()===currentTag.toLowerCase())});
-  window.currentFilter='all';
+  currentFilter='all';
   renderTimeline()
 };
 
@@ -844,15 +887,11 @@ function renderTab(tab){
   const doc=documents.find(d=>d.id===currentDocId);if(!doc)return;
   if(tab==='info'){
     const sel=(v)=>{
-  let opts='';
-  try{
-    const ccats=JSON.parse(localStorage.getItem('meddoc_custom_categories')||'[]');
-    ccats.forEach(function(c){opts+='<option value="'+esc(c.label)+'"'+(v===c.label?' selected':'')+'>'+c.icon+' '+esc(c.label)+'</option>'});
-  }catch(e){}
-  const builtin=[['analysis','🧪 Анализ'],['prescription','💊 Рецепт'],['diagnosis','🩺 Диагноз'],['xray','🩻 Снимок'],['discharge','📄 Выписка'],['other','📁 Другое']];
-  builtin.forEach(function(p){opts+='<option value="'+p[0]+'"'+(v===p[0]?' selected':'')+'>'+p[1]+'</option>'});
-  return '<select id="fld_doc_type">'+opts+'</select>'
-}
+      var cats=loadAllCategories();
+      var opts='';
+      cats.forEach(function(c){opts+='<option value="'+esc(c.id)+'"'+(v===c.id?' selected':'')+'>'+c.icon+' '+esc(c.label)+'</option>'});
+      return '<select id="fld_doc_type">'+opts+'</select>'
+    }
     let entitiesHtml='';
     if(doc.nlp_entities){
       try{
@@ -951,7 +990,13 @@ async function saveDoc(){
   const d={doc_type:document.getElementById('fld_doc_type').value,doc_date:document.getElementById('fld_doc_date').value,patient:document.getElementById('fld_patient').value,doctor:document.getElementById('fld_doctor').value,doctor_spec:document.getElementById('fld_doctor_spec').value,clinic:document.getElementById('fld_clinic').value,tags:document.getElementById('fld_tags').value,note:document.getElementById('fld_note').value};
   try{const r=await fetch('/api/documents/'+doc.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
     if(!r.ok){const j=await r.json().catch(()=>({detail:r.statusText}));notify('Ошибка: '+(j.detail||j.error||'Сохранение не удалось'),'error')}
-    else notify('Сохранено','success')
+    else{
+      // Обновляем локальный массив немедленно
+      const j=await r.json();
+      if(j.document){const i=documents.findIndex(x=>x.id===doc.id);if(i>=0)documents[i]=j.document}
+      notify('Сохранено','success');
+      renderAll()
+    }
   }catch(e){notify('Ошибка: '+e.message,'error')}
 }
 async function saveOcrText(){
@@ -1194,7 +1239,8 @@ document.getElementById('normalizeBtn').addEventListener('click',async function(
 function openSettings(){
   const modal=document.getElementById('settingsModal');
   modal.classList.add('open');modal.style.display='flex';
-  loadLLMSettings();checkOCRStatus()
+  loadLLMSettings();checkOCRStatus();
+  renderAllCategories()
 }
 const PROVIDERS={
   ollama:{url:'http://127.0.0.1:11434/v1',model:'llama3'},
@@ -1322,8 +1368,7 @@ setTimeout(function(){
   const sel=document.getElementById('set_ocr_engine');
   if(sel)sel.addEventListener('change',saveOcrEngineSetting);
 },500);
-// Загружаем настройку при открытии (в openSettings уже вызывается)
-// Чтобы не плодить запросы, переопределим openSettings
+// Override openSettings to also load OCR engine setting
 const _origOpenSettings=openSettings;
 openSettings=function(){
   _origOpenSettings();
@@ -1355,23 +1400,7 @@ fetch('/api/auth/users').then(function(r){return r.json()}).then(function(d){win
 // ═══════════ STARTUP ═══════════
 checkAuth();
 
-// ═══════════ CUSTOM CATEGORIES ═══════════
-function loadCustomCategories(){
-  try{
-    const raw=localStorage.getItem('meddoc_custom_categories');
-    return raw?JSON.parse(raw):[]
-  }catch(e){return []}
-}
-function saveCustomCategories(cats){
-  try{localStorage.setItem('meddoc_custom_categories',JSON.stringify(cats))}catch(e){}
-}
-function renderCustomCategories(){
-  const el=document.getElementById('customCategoriesList');
-  if(!el)return;
-  const cats=loadCustomCategories();
-  if(!cats.length){el.innerHTML='<span style="font-size:11px;color:var(--text3)">Нет пользовательских категорий</span>';return}
-  el.innerHTML=cats.map(function(c,i){return '<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:4px;border-radius:var(--r-sm);background:var(--bg3);font-size:12px"><span>'+c.icon+'</span><span style="flex:1">'+esc(c.label)+'</span><button class="btn btn-sm" style="padding:2px 8px;font-size:11px;background:var(--bg2);color:var(--text)" onclick="editCustomCategory('+i+')" title="Редактировать">✏️</button><button class="btn btn-sm" style="padding:2px 8px;font-size:11px;background:var(--red);color:#fff" onclick="removeCustomCategory('+i+')" title="Удалить">✕</button></div>'}).join('')
-}
+// ═══════════ КАТЕГОРИИ (управление) ═══════════
 function toggleIconPicker(e){
   e.stopPropagation();
   var popup=document.getElementById('iconPickerPopup');
@@ -1393,74 +1422,102 @@ document.addEventListener('click',function(e){
     picker.style.display='none'
   }
 });
-function addCustomCategory(){
-  const label=document.getElementById('newCatLabel').value.trim();
-  const icon=document.getElementById('newCatIcon').value.trim()||'📁';
+// Отображение всех категорий в настройках
+function renderAllCategories(){
+  var el=document.getElementById('customCategoriesList');
+  if(!el)return;
+  var cats=loadAllCategories();
+  if(!cats.length){el.innerHTML='<span style="font-size:11px;color:var(--text3)">Нет категорий. Нажмите ➕ чтобы добавить.</span>';return}
+  el.innerHTML=cats.map(function(c,i){
+    var isBuiltin=c.builtin===true;
+    return '<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:4px;border-radius:var(--r-sm);background:var(--bg3);font-size:12px">'+
+      '<span>'+c.icon+'</span>'+
+      '<span style="flex:1">'+esc(c.label)+'</span>'+
+      '<button class="btn btn-sm" style="padding:2px 8px;font-size:11px;background:var(--bg2);color:var(--text)" onclick="editCategory('+i+')" title="Редактировать">✏️</button>'+
+      (isBuiltin?'<span style="font-size:10px;color:var(--text3);padding:0 4px">системная</span>':
+        '<button class="btn btn-sm" style="padding:2px 8px;font-size:11px;background:var(--red);color:#fff" onclick="removeCategory('+i+')" title="Удалить">✕</button>')+
+    '</div>'
+  }).join('')
+}
+// Добавить категорию
+function addCategory(){
+  var label=document.getElementById('newCatLabel').value.trim();
+  var icon=document.getElementById('newCatIcon').value.trim()||'📁';
   if(!label){notify('Введите название категории','error');return}
-  const cats=loadCustomCategories();
+  var cats=loadAllCategories();
   if(cats.find(function(c){return c.label.toLowerCase()===label.toLowerCase()})){notify('Такая категория уже есть','error');return}
-  cats.push({label:label,icon:icon});
-  saveCustomCategories(cats);
-  renderCustomCategories();
-  renderCategoryFilters();
+  // Генерируем id из label
+  var id=label.toLowerCase().replace(/[^a-zа-яё0-9]/gi,'_');
+  id=id.replace(/[а-яё]/g,function(ch){var cyr='абвгдеёжзийклмнопрстуфхцчшщъыьэюя';var lat='abvgdeejzijklmnoprstufhc4ss6iea';var i=cyr.indexOf(ch);return i>=0?lat[i]||ch:ch});
+  if(!id||id==='all'||id==='starred')id='cat_'+Date.now();
+  // Если id занят, добавляем суффикс
+  if(cats.find(function(c){return c.id===id})){id=id+'_'+Date.now()}
+  cats.push({id:id,label:label,icon:icon,builtin:false});
+  saveAllCategories(cats);
   document.getElementById('newCatLabel').value='';
-  document.getElementById('newCatIcon').value='';
-  // Reset icon picker to default
+  document.getElementById('newCatIcon').value='📁';
+  // Reset icon picker
   document.getElementById('iconPickerPopup').querySelectorAll('.ipick').forEach(function(e){e.classList.remove('ipick-active')});
   var def=document.getElementById('iconPickerPopup').querySelector('[data-icon="📁"]');
   if(def)def.classList.add('ipick-active');
   document.getElementById('iconPickerBtn').textContent='📁';
-  notify('Категория «'+label+'» добавлена','success')
+  renderAllCategories();
+  renderCategoryFilters();
+  notify('Категория добавлена','success')
 }
-function removeCustomCategory(idx){
-  const cats=loadCustomCategories();
-  if(idx>=0&&idx<cats.length){
-    const name=cats[idx].label;
-    cats.splice(idx,1);
-    saveCustomCategories(cats);
-    renderCustomCategories();
-    renderCategoryFilters();
-    notify('Категория «'+name+'» удалена','success')
-  }
+// Удалить категорию (только пользовательские)
+function removeCategory(idx){
+  var cats=loadAllCategories();
+  var c=cats[idx];
+  if(!c)return;
+  if(c.builtin){notify('Системную категорию нельзя удалить','error');return}
+  if(!confirm('Удалить категорию "'+c.label+'"?\nДокументы с этой категорией останутся, но будут отображаться как "Документ".'))return;
+  cats.splice(idx,1);
+  saveAllCategories(cats);
+  renderAllCategories();
+  renderCategoryFilters();
+  notify('Категория удалена','success')
 }
-function editCustomCategory(idx){
-  const cats=loadCustomCategories();
+// Редактировать категорию (любую)
+function editCategory(idx){
+  var cats=loadAllCategories();
   if(idx<0||idx>=cats.length)return;
-  const c=cats[idx];
-  const newLabel=prompt('Новое название категории:',c.label);
-  if(newLabel&&newLabel.trim()){
-    cats[idx].label=newLabel.trim();
-    const newIcon=prompt('Новая иконка (1-2 символа):',c.icon);
-    if(newIcon&&newIcon.trim())cats[idx].icon=newIcon.trim();
-    saveCustomCategories(cats);
-    renderCustomCategories();
-    renderCategoryFilters();
-    notify('Категория обновлена','success')
-  }
+  var c=cats[idx];
+  var newLabel=prompt('Новое название категории:',c.label);
+  if(!newLabel||!newLabel.trim())return;
+  newLabel=newLabel.trim();
+  var newIcon=prompt('Новая иконка (1-2 символа):',c.icon);
+  if(newIcon&&newIcon.trim())newIcon=newIcon.trim();else newIcon=c.icon||'📁';
+  cats[idx]={id:c.id,label:newLabel,icon:newIcon,builtin:c.builtin===true};
+  saveAllCategories(cats);
+  renderAllCategories();
+  renderCategoryFilters();
+  notify('Категория изменена','success')
 }
+// Рендер фильтров в сайдбаре (все категории)
 function renderCategoryFilters(){
-  const el=document.getElementById('sidebarFilters');
+  var el=document.getElementById('sidebarFilters');
   if(!el)return;
-  // Remove old custom filter items
-  el.querySelectorAll('.fi-custom').forEach(function(e){e.remove()});
-  const cats=loadCustomCategories();
+  // Удаляем старые динамические элементы
+  el.querySelectorAll('.fi-dynamic').forEach(function(e){e.remove()});
+  var cats=loadAllCategories();
   cats.forEach(function(c){
-    const span=document.createElement('span');
-    span.className='fi fi-custom';
-    span.dataset.filter=c.label;
-    span.title='Пользовательская категория: '+c.label;
+    var span=document.createElement('span');
+    span.className='fi fi-dynamic';
+    span.dataset.filter=c.id;
+    span.title='Категория: '+c.label;
     span.textContent=c.icon+' '+c.label;
-    span.addEventListener('click',function(){setFilter(c.label)});
+    span.addEventListener('click',function(){setFilter(this.dataset.filter)});
     el.appendChild(span)
   })
 }
 // Override setFilter to handle custom categories
-const origSetFilter = window.setFilter || function(f){window.currentFilter=f;renderTimeline()};
+const origSetFilter = window.setFilter || function(f){currentFilter=f;renderTimeline()};
 window.setFilter = function(f){
   currentTag=''; // сбрасываем тег
   document.querySelectorAll('#sidebarFilters .fi').forEach(function(e){e.classList.toggle('active',e.dataset.filter===f)});
   document.querySelectorAll('#sidebarTagFilters .tg').forEach(function(e){e.classList.remove('active')});
-  window.currentFilter=f;
+  currentFilter=f;
   renderTimeline()
 };
 

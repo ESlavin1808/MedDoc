@@ -40,8 +40,8 @@
 ### Вариант B: Сборка из исходников
 
 ```bash
-git clone https://github.com/yourusername/meddoc.git
-cd meddoc
+git clone https://github.com/ESlavin1808/MedDoc.git
+cd MedDoc
 
 # Установить зависимости
 pip install -r requirements.txt
