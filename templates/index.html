@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MedDoc</title>
+<style>
+/* 🎨 Тёмная тема (по умолчанию) */
+:root,.theme-dark{--bg1:#0d1117;--bg2:#161b22;--bg3:#1c2333;--bg4:#252d3f;--bd:#30363d;--bd-active:#58a6ff;--text:#e6edf3;--text2:#8b949e;--text3:#484f58;--blue:#58a6ff;--green:#3fb950;--orange:#d29922;--red:#f85149;--radius:12px;--r-sm:8px;--t:.2s ease;--font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,sans-serif;--scrollbar-thumb:#484f58;--scrollbar-thumb-hover:#8b949e}
+/* 🌿 Светлая мягкая тема */
+.theme-light{--bg1:#f5efe8;--bg2:#faf6f0;--bg3:#ffffff;--bg4:#f0ebe4;--bd:#e2dad1;--bd-active:#6a9ec9;--text:#2c2416;--text2:#736b60;--text3:#a69e94;--blue:#6a9ec9;--green:#6db87a;--orange:#cc8b3a;--red:#cc5c5c;--radius:12px;--r-sm:8px;--t:.2s ease;--font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,sans-serif;--scrollbar-thumb:#736b60;--scrollbar-thumb-hover:#2c2416}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;margin:0;padding:0}body{font-family:var(--font);background:var(--bg1);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column;user-select:none}
+.topbar{display:flex;align-items:center;gap:16px;padding:12px 24px;background:var(--bg2);border-bottom:1px solid var(--bd);flex-shrink:0}
+.logo{font-weight:700;font-size:18px;color:var(--blue)}.badge{font-size:10px;font-weight:600;background:var(--green);color:#000;padding:2px 8px;border-radius:10px}
+.spacer{flex:1}.doc-count{color:var(--text2);font-size:13px}
+/* HINTS */
+.hints-overlay{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;flex-direction:column}
+.hints-content{background:var(--bg2);border-radius:var(--radius);padding:40px;max-width:600px;width:92%;font-size:15px;line-height:1.7;box-shadow:0 12px 48px rgba(0,0,0,.4)}
+.hints-content h3{margin:0 0 12px 0;font-size:18px;color:var(--blue)}
+.hints-content p{margin:0 0 8px 0;color:var(--text2)}
+.hints-content .tip{background:var(--bg3);border-left:3px solid var(--blue);padding:12px 16px;margin:12px 0;border-radius:0 var(--r-sm) var(--r-sm) 0}
+.hints-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding:16px 32px;max-width:520px;width:90%}
+.hints-nav label{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px;cursor:pointer}
+.hints-nav label input[type=checkbox]{width:14px;height:14px;cursor:pointer}
+.hints-nav .btn{height:32px}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--r-sm);border:1px solid var(--bd);background:var(--bg3);color:var(--text);cursor:pointer;font-size:13px;transition:var(--t)}
+.btn:hover{border-color:var(--blue);background:var(--bg4)}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn-primary:hover{filter:brightness(1.15)}
+.btn-danger{color:var(--red);border-color:var(--red)}
+.btn-danger:hover{background:var(--red);color:#fff}
+.hidden{display:none!important}
+.searchbar{display:flex;align-items:center;gap:12px;padding:8px 24px;background:var(--bg1);border-bottom:1px solid var(--bd);flex-shrink:0}
+.searchbar input{flex:1;max-width:400px;padding:8px 14px;border-radius:100px;border:1px solid var(--bd);background:var(--bg2);color:var(--text);font-size:13px;outline:none}
+.searchbar input:focus{border-color:var(--blue)}
+.filters{display:flex;gap:4px;flex-wrap:wrap}
+.fi{padding:4px 12px;border-radius:100px;font-size:12px;cursor:pointer;color:var(--text2);border:1px solid transparent;transition:var(--t)}
+.fi:hover{color:var(--text);border-color:var(--bd)}.fi.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.layout{display:flex;flex:1;overflow:hidden;min-height:0}
+.sidebar{width:200px;min-width:200px;background:var(--bg2);border-right:1px solid var(--bd);padding:12px 12px 0 12px;overflow-y:auto;flex-shrink:0;display:flex;flex-direction:column}.sidebar-section{margin-bottom:8px}.sidebar-section h3{font-size:12px;text-transform:uppercase;color:var(--text3);margin:0 0 6px 0;letter-spacing:.5px}.sidebar .filters{display:flex;flex-direction:column;gap:2px;margin:0 -4px}.sidebar .filters .fi{display:flex;align-items:center;gap:6px;padding:6px 10px;font-size:13px;border-radius:var(--r-sm);cursor:pointer;color:var(--text2);transition:background .15s}.sidebar .filters .fi:hover{background:var(--bg4);color:var(--text)}.sidebar .filters .fi.active{background:var(--blue);color:#fff}.sidebar-grow{flex:1;min-height:8px}.sidebar-bottom{padding:8px 0;border-top:1px solid var(--bd)}.patient-name{font-size:13px;color:var(--text2);margin-left:4px;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:none;flex-shrink:0}.sidebar-btn{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;margin-bottom:2px;font-size:12px;cursor:pointer;border:none;border-radius:var(--r-sm);background:transparent;color:var(--text2);transition:background .15s;text-align:left}.sidebar-btn:hover{background:var(--bg4);color:var(--text)}
+.sidebar h3{font-size:11px;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+.sidebar-btn:hover{background:var(--bg4);color:var(--text)}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.timeline{flex:1;overflow-y:auto;padding:12px 24px;display:flex;flex-direction:column;gap:6px;min-height:0}
+.period-header{font-size:13px;font-weight:600;color:var(--text3);padding:12px 0 6px}
+.card{display:flex;align-items:flex-start;gap:14px;padding:14px 16px;border-radius:var(--radius);border:1px solid var(--bd);background:var(--bg3);cursor:pointer;transition:var(--t)}
+.card:hover{border-color:var(--bd-active);background:var(--bg4)}
+.card .icon{width:40px;height:40px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;background:var(--bg2);overflow:hidden;position:relative}
+.card .icon .thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:var(--r-sm)}
+.card .info{flex:1;min-width:0}
+.card .info .title{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .info .meta{font-size:12px;color:var(--text2);margin-top:3px}.card .info .meta span{margin-right:12px}
+.card .note-badge{font-size:11px;padding:2px 8px;border-radius:100px;background:var(--bg2);color:var(--orange)}
+.card .card-date{font-size:11px;color:var(--text3);white-space:nowrap}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;color:var(--text3);gap:12px}
+.empty-state .big-icon{font-size:48px}.empty-state h3{font-size:18px;color:var(--text2)}
+.modal{display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);align-items:center;justify-content:center}
+.modal.open{display:flex}
+.modal-content{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--radius);width:90%;max-width:800px;max-height:90vh;display:flex;flex-direction:column;position:relative}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--bd);flex-shrink:0}
+.modal-body{flex:1;overflow-y:auto;padding:20px}
+.modal-close{font-size:24px;line-height:1;cursor:pointer;color:var(--text2);background:none;border:none;padding:4px 8px;border-radius:var(--r-sm)}
+.modal-close:hover{color:var(--text);background:var(--bg4)}
+.detail-header{display:flex;align-items:flex-start;gap:16px;margin-bottom:16px}
+.detail-icon{width:48px;height:48px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--bg3);flex-shrink:0}
+.detail-info{flex:1;min-width:0}.detail-info h2{font-size:18px;margin-bottom:4px}
+.detail-info .meta{font-size:13px;color:var(--text2)}
+.detail-tabs{display:flex;gap:2px;margin-bottom:16px;border-bottom:1px solid var(--bd)}
+.detail-tab{padding:8px 16px;cursor:pointer;font-size:13px;color:var(--text2);border-bottom:2px solid transparent;transition:var(--t)}
+.detail-tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.detail-body{min-height:200px}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.info-field{display:flex;flex-direction:column;gap:3px}
+.info-field label{font-size:11px;color:var(--text3);text-transform:uppercase}
+.info-field input,.info-field select{padding:6px 10px;border-radius:var(--r-sm);border:1px solid var(--bd);background:var(--bg3);color:var(--text);font-size:13px;outline:none}
+.info-field input:focus,.info-field select:focus{border-color:var(--blue)}
+.info-field textarea{padding:6px 10px;border-radius:var(--r-sm);border:1px solid var(--bd);background:var(--bg3);color:var(--text);font-size:13px;outline:none;resize:vertical;min-height:60px}
+.info-field textarea:focus{border-color:var(--blue)}
+.ocr-text{white-space:pre-wrap;font-size:13px;line-height:1.6;color:var(--text);background:var(--bg3);padding:12px;border-radius:var(--r-sm);border:1px solid var(--bd);max-height:400px;overflow-y:auto}
+.ocr-page{white-space:pre-wrap;font-size:14px;line-height:1.7;color:var(--text);background:var(--bg3);padding:20px;border-radius:var(--r-sm);border:1px solid var(--bd);font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;min-height:200px;outline:none;max-height:60vh;overflow-y:auto}
+.ocr-page:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(88,166,255,.2)}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.stat-card{background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r-sm);padding:16px;text-align:center}
+.stat-card .num{font-size:28px;font-weight:700;color:var(--blue);display:block}
+.stat-card .lbl{font-size:12px;color:var(--text2);margin-top:4px}
+.stat-card.green .num{color:var(--green)}
+.stat-card.orange .num{color:var(--orange)}
+.stat-card.red .num{color:var(--red)}
+.stat-section{margin-bottom:16px}
+.stat-section h4{font-size:13px;color:var(--text2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px}
+.stat-row{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px}
+.stat-row .bar{flex:1;height:6px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.stat-row .bar-fill{height:100%;background:var(--blue);border-radius:3px;transition:width .5s ease}
+.stat-row .bar-count{color:var(--text2);font-size:12px;width:30px;text-align:right}
+.stat-month{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px}
+.stat-month .month{width:65px;color:var(--text2);flex-shrink:0}
+.stat-month .bar{flex:1;height:5px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.entities-section{margin-top:8px;padding-top:8px;border-top:1px solid var(--bd)}
+.ent-row{display:flex;align-items:flex-start;gap:6px;padding:3px 0;font-size:13px;line-height:1.5}
+.ent-icon{flex-shrink:0;width:20px;text-align:center}
+.ent-label{color:var(--text2);flex-shrink:0;margin-right:4px}
+.ent-val{color:var(--text)}
+.preview-area{display:flex;flex-direction:column;align-items:center;gap:8px}
+.preview-area img{max-width:100%;border-radius:var(--r-sm);border:1px solid var(--bd);cursor:zoom-in}
+.preview-nav{display:flex;align-items:center;gap:12px;padding:8px 0;font-size:13px;color:var(--text2)}
+.lightbox{display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.9);align-items:center;justify-content:center;cursor:default;overflow:auto}
+.lightbox.open{display:flex}/* image fills viewport by default, on click toggles scroll zoom */
+.lightbox img{max-width:95%;max-height:95%;object-fit:contain;cursor:zoom-in;transition:none}
+.lightbox img.zoomed{cursor:grab;user-select:none}
+.lightbox .zoom-hint{position:fixed;bottom:20px;color:var(--text3);font-size:12px;background:rgba(0,0,0,.6);padding:6px 12px;border-radius:100px;pointer-events:none}
+/* кнопка закрытия лайтбокса */
+.lb-close{position:fixed;top:16px;right:20px;font-size:28px;color:#fff;background:rgba(0,0,0,.4);border:none;cursor:pointer;z-index:2001;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:var(--t)}
+.lb-close:hover{background:rgba(255,255,255,.2)}
+/* подсветка поиска */
+mark{background:var(--orange);color:#000;border-radius:2px;padding:0 2px}
+/* прогресс OCR */
+.ocr-progress{padding:8px 12px;margin:8px 0;background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r-sm);font-size:12px;color:var(--blue)}
+.progress-bar.pulse{animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+.upload-area{position:relative;display:inline-block}
+.upload-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop-overlay{position:fixed;inset:0;z-index:9000;background:rgba(52,152,219,.15);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;pointer-events:none}
+.drop-overlay.show{display:flex}
+.drop-overlay .hint{background:var(--bg2);padding:32px 48px;border-radius:var(--radius);border:2px dashed var(--blue);text-align:center;font-size:20px;color:var(--text2);box-shadow:0 8px 32px rgba(0,0,0,.3)}
+.drop-overlay .hint .icon{font-size:48px;margin-bottom:12px}
+#uploadProgress{position:fixed;bottom:80px;right:24px;width:300px;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r-sm);padding:12px;z-index:5000}
+.progress-wrap{width:100%;height:4px;background:var(--bg4);border-radius:2px;overflow:hidden}
+.progress-bar{height:100%;background:var(--blue);border-radius:2px;width:0%;transition:width .3s}
+.auth-overlay{position:fixed;inset:0;z-index:3000;background:var(--bg1);display:flex;align-items:center;justify-content:center}
+.auth-box{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--radius);padding:40px;width:380px;text-align:center}
+.auth-box h1{font-size:24px;margin-bottom:4px;color:var(--blue)}
+.auth-box p{color:var(--text2);font-size:13px;margin-bottom:24px}
+.auth-box input{width:100%;padding:10px 14px;border-radius:var(--r-sm);border:1px solid var(--bd);background:var(--bg3);color:var(--text);font-size:15px;outline:none;margin-bottom:16px}
+.auth-box input:focus{border-color:var(--blue)}.auth-box .btn{width:100%;justify-content:center;padding:10px;font-size:15px}
+.auth-error{color:var(--red);font-size:12px;margin-bottom:12px;min-height:18px}
+.user-list{display:flex;flex-direction:column;gap:8px;margin:16px 0}
+.user-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 16px;border-radius:var(--r-sm);border:1px solid var(--bd);background:var(--bg3);color:var(--text);font-size:15px;cursor:pointer;transition:all .15s}
+.user-btn:hover{background:var(--bg4);border-color:var(--blue)}
+.user-btn:active{transform:scale(.97)}
+.auth-actions{margin-top:16px;padding-top:16px;border-top:1px solid var(--bd)}
+.auth-actions .btn{width:100%;justify-content:center}
+.user-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:12px;background:var(--bg4);font-size:12px;color:var(--text);margin-left:8px;white-space:nowrap}
+.hidden{display:none!important}
+.recovery-box{background:var(--bg3);border:1px solid var(--orange);border-radius:var(--r-sm);padding:12px;margin-top:16px}
+.recovery-box code{display:block;font-family:monospace;font-size:12px;color:var(--orange);word-break:break-all;margin-top:4px}
+.notification{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:var(--r-sm);font-size:13px;z-index:5000;max-width:400px}
+.notification.info{background:var(--bg4);border:1px solid var(--blue);color:var(--blue)}
+.notification.error{background:var(--bg4);border:1px solid var(--red);color:var(--red)}
+.notification.success{background:var(--bg4);border:1px solid var(--green);color:var(--green)}
+.theme-toggle{font-size:16px;min-width:36px;justify-content:center;padding:4px 8px}
+@media print{body *{visibility:hidden}.print-area,.print-area *{visibility:visible;position:absolute;left:0;top:0;width:100%;background:#fff;color:#000;font-size:12pt;padding:20mm;z-index:99999}.print-area table{border-collapse:collapse;width:100%}.print-area td,.print-area th{border:1px solid #000;padding:4px 8px;text-align:left;font-size:10pt}.print-area pre{white-space:pre-wrap;font-size:10pt;line-height:1.4}}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--scrollbar-thumb);border-radius:4px;border:2px solid transparent;background-clip:content-box}::-webkit-scrollbar-thumb:hover{background:var(--scrollbar-thumb-hover)}
+
+
+.ipick{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;cursor:pointer;font-size:18px;transition:var(--t);user-select:none}.ipick:hover{background:var(--bg4);transform:scale(1.15)}.ipick-active,.ipick:active{background:var(--blue)!important;transform:scale(1.1);color:#fff}</style>
+</head><body class="theme-dark">
+
+<div id="authOverlay" class="auth-overlay">
+  <!-- Шаг 1: выбор пользователя -->
+  <div class="auth-box" id="authUsersBox">
+    <h1>🏥 MedDoc</h1>
+    <p id="authSubtitle">Выберите пользователя</p>
+    <div id="userList" class="user-list"></div>
+    <div class="auth-actions">
+      <button class="btn" id="createUserBtn">➕ Создать учётную запись</button>
+    </div>
+  </div>
+
+  <!-- Шаг 2: ввод ПИН -->
+  <div class="auth-box hidden" id="authPinBox">
+    <h1>🏥 MedDoc</h1>
+    <p>Введите ПИН для <strong id="pinUsername"></strong></p>
+    <div id="authError" class="auth-error"></div>
+    <form id="authForm" onsubmit="return false">
+      <input type="password" id="authInput" placeholder="ПИН-код" maxlength="20" autocomplete="off">
+      <button class="btn btn-primary" id="authBtn">Войти</button>
+      <button class="btn" id="backToUsersBtn">← Назад</button>
+    </form>
+  </div>
+
+  <!-- Шаг 3: регистрация -->
+  <div class="auth-box hidden" id="authRegisterBox">
+    <h1>🏥 MedDoc</h1>
+    <p id="regSubtitle">Создание учётной записи</p>
+    <div id="regError" class="auth-error"></div>
+    <form id="regForm" onsubmit="return false">
+      <input type="text" id="regUsername" placeholder="Ваше имя" maxlength="30" autocomplete="off">
+      <input type="password" id="regPin1" placeholder="Придумайте ПИН (4+ символа)" maxlength="20" autocomplete="off">
+      <input type="password" id="regPin2" placeholder="Повторите ПИН" maxlength="20" autocomplete="off">
+      <button class="btn btn-primary" id="regBtn">Создать</button>
+      <button class="btn" id="backFromRegBtn">← Назад</button>
+    </form>
+    <div id="recoveryBox" class="recovery-box hidden">
+      <strong>🔐 Код восстановления</strong>
+      <code id="recoveryCode"></code>
+      <p style="font-size:11px;color:var(--text3);margin-top:8px;">Сохраните этот код! Без него восстановить доступ невозможно.</p>
+    </div>
+  </div>
+</div>
+
+
+
+<div class="topbar">
+  <div class="logo">🏥 MedDoc<span class="badge">β</span></div>
+  <span class="user-badge" id="userBadge"></span><span class="patient-name" id="patientName" title="ФИО пациента из документов"></span>
+  <span class="doc-count" id="docCount">0 документов</span>
+  <div class="spacer"></div>
+  <button class="btn btn-sm" id="helpBtn" onclick="showHints()" title="Показать подсказки по программе">❓</button>
+  <div class="upload-area">
+    <button class="btn btn-primary" id="uploadBtn" title="Загрузить PDF или изображение">📤 Загрузить</button>
+    <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.tiff,.bmp" multiple>
+  </div>
+  <button class="btn" id="lockBtn" title="Заблокировать и выйти">🚪</button>
+</div>
+
+<div class="searchbar">
+  <input type="text" id="searchInput" placeholder="🔍 Поиск по тексту документов..." style="margin:0 auto;max-width:500px;width:100%">
+</div>
+
+<div class="drop-overlay" id="dropOverlay">
+  <div class="hint">
+    <div class="icon">📤</div>
+    <div>Бросьте файлы сюда</div>
+    <div style="font-size:13px;color:var(--text3);margin-top:8px">PDF, PNG, JPG, TIFF</div>
+  </div>
+</div>
+
+
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <h3>📂 Категории</h3>
+      <div class="filters" id="sidebarFilters">
+        <span class="fi active" data-filter="all" title="Показать все документы">📋 Все</span>
+        <span class="fi" data-filter="starred" title="Только отмеченные звёздочкой">⭐ Избранное</span>
+        <span class="fi" data-filter="analysis" title="Лабораторные анализы">🧪 Анализы</span>
+        <span class="fi" data-filter="prescription" title="Рецепты и назначения">💊 Рецепты</span>
+        <span class="fi" data-filter="diagnosis" title="Диагнозы и заключения">🩺 Диагноз</span>
+        <span class="fi" data-filter="xray" title="Рентген, МРТ, КТ, УЗИ">🩻 Снимки</span>
+        <span class="fi" data-filter="discharge" title="Выписные эпикризы">📄 Выписки</span>
+        <span class="fi" data-filter="other" title="Прочие документы">📁 Другое</span>
+      </div>
+    </div>
+    <div class="sidebar-section" id="sidebarTagsSection" style="display:none">
+      <h3>🏷️ Теги</h3>
+      <div class="filters" id="sidebarTagFilters"></div>
+    </div>
+    <div class="sidebar-grow"></div>
+    <div class="sidebar-section sidebar-bottom">
+      <button class="sidebar-btn" id="statsBtn" title="Статистика по документам">📊 Статистика</button>
+      <button class="sidebar-btn" id="normalizeBtn" title="Привести все ФИО к формату Фамилия И.О.">👤 Нормализовать ФИО</button>
+      <button class="sidebar-btn" id="exportBtn" title="Открыть окно экспорта/импорта данных">📦 Экспорт/Импорт</button>
+      
+      <button class="sidebar-btn" id="settingsBtn" title="Настройки: AI, OCR, тема, подсказки">⚙️ Настройки</button>
+      <button class="sidebar-btn hidden" id="adminPanelBtn" title="Управление пользователями">👥 Админ-панель</button>
+      <div style="font-size:10px;color:var(--text3);text-align:center;padding:8px 0">MedDoc β — все данные локальны</div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="timeline" id="timeline"></div>
+  </div>
+</div>
+
+
+</div>
+
+<!-- ═══════════ ПОДСКАЗКИ ═══════════ -->
+<div class="hints-overlay" id="hintsOverlay" style="display:none">
+  <div class="hints-content" id="hintsContent"></div>
+  <div class="hints-nav">
+    <label><input type="checkbox" id="hintsDontShow"> Больше не показывать</label>
+    <div>
+      <button class="btn btn-sm" id="hintsPrevBtn" style="display:none">← Назад</button>
+      <button class="btn btn-sm btn-primary" id="hintsNextBtn">Далее →</button>
+      <button class="btn btn-sm" id="hintsCloseBtn">✕ Закрыть</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="detailModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <span style="font-weight:600;font-size:15px">📄 Запись</span>
+      <button class="modal-close" id="modalCloseBtn">&times;</button>
+    </div>
+    <div class="modal-body" id="detailContent"></div>
+  </div>
+</div>
+
+
+<div class="modal" id="adminModal">
+  <div class="modal-content" style="max-width:480px">
+    <div class="modal-header">
+      <span style="font-weight:600;font-size:15px">👥 Управление пользователями</span>
+      <button class="modal-close" onclick="closeAdminModal()">&times;</button>
+    </div>
+    <div class="modal-body" id="adminContent" style="padding:20px">
+      <div style="margin-bottom:16px;padding:12px;border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--bg3)">
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px">➕ Создать пользователя</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input type="text" id="adminNewUsername" placeholder="Имя" maxlength="30" style="flex:1;min-width:120px;padding:6px 10px;border-radius:var(--r-sm);border:1px solid var(--bd);background:var(--bg2);color:var(--text);font-size:13px;outline:none">
+          <input type="password" id="adminNewPin" placeholder="ПИН (4+)" maxlength="20" style="width:100px;padding:6px 10px;border-radius:var(--r-sm);border:1px solid var(--bd);background:var(--bg2);color:var(--text);font-size:13px;outline:none">
+          <button class="btn btn-sm btn-primary" onclick="createAdminUser()">Создать</button>
+        </div>
+        <div id="adminCreateError" style="font-size:12px;color:var(--red);margin-top:6px;min-height:16px"></div>
+      </div>
+      <div style="font-size:13px;font-weight:600;margin-bottom:8px">Существующие пользователи</div>
+      <div id="adminUserList"></div>
+    </div>
+  </div>
+</div>
+
+
+<div class="lightbox" id="lightbox" onclick="if(event.target===this)closeLightbox()">
+  <button class="lb-close" onclick="closeLightbox()">&times;</button>
+  <img id="lightboxImg" src="">
+  <div class="zoom-hint">🖱 клик — увеличить/закрыть · перетащить — панорама · колёсико — скролл · Esc — закрыть</div>
+</div>
+<div id="uploadProgress" class="hidden">
+  <div style="font-size:12px;color:var(--text2);margin-bottom:6px" id="uploadStatus">Загрузка...</div>
+  <div class="progress-wrap"><div class="progress-bar" id="uploadBar"></div></div>
+</div>
+
+<div class="modal" id="statsModal">
+  <div class="modal-content" style="max-width:500px">
+    <div class="modal-header">
+      <span style="font-weight:600;font-size:15px">📊 Статистика</span>
+      <button class="modal-close" onclick="document.getElementById('statsModal').style.display='none';document.getElementById('statsModal').classList.remove('open')">&times;</button>
+    </div>
+    <div class="modal-body" id="statsContent" style="padding:20px">
+      <div style="text-align:center;padding:20px;color:var(--text3)">⏳ Загрузка...</div>
+    </div>
+  </div>
+</div>
+
+
+
+<div class="modal" id="transferModal">
+  <div class="modal-content" style="max-width:400px">
+    <div class="modal-header">
+      <span style="font-weight:600;font-size:15px">📦 Передача данных</span>
+      <button class="modal-close" id="transferModalClose">&times;</button>
+    </div>
+    <div style="padding:20px">
+      <div style="margin-bottom:20px">
+        <h4 style="margin:0 0 8px 0">📤 Экспорт</h4>
+        <p style="font-size:12px;color:var(--text3);margin:0 0 12px 0">Скачать ZIP-архив со всеми данными для бэкапа или переноса.</p>
+        <button class="btn btn-primary btn-sm" onclick="window.open('/api/export','_blank')" style="width:100%;justify-content:center">📦 Скачать архив</button>
+      </div>
+      <div style="border-top:1px solid var(--bd);padding-top:20px">
+        <h4 style="margin:0 0 8px 0">📥 Импорт</h4>
+        <p style="font-size:12px;color:var(--text3);margin:0 0 12px 0">Загрузить ZIP-архив, созданный через экспорт. Текущие файлы с совпадающими именами будут заменены.</p>
+        <input type="file" id="importFileInput" accept=".zip" style="display:none">
+        <button class="btn btn-sm" onclick="document.getElementById('importFileInput').click()" style="width:100%;justify-content:center">📥 Выбрать архив и импортировать</button>
+        <div id="importResult" style="font-size:12px;margin-top:8px;color:var(--text2)"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="settingsModal">
+  <div class="modal-content" style="max-width:520px">
+    <div class="modal-header">
+      <span style="font-weight:600;font-size:15px">⚙️ Настройки</span>
+      <button class="modal-close" onclick="closeSettings()">&times;</button>
+    </div>
+    <div class="modal-body" id="settingsContent" style="padding:20px">
+      <div class="stat-section"><h4>🤖 Локальная LLM (Ollama / OpenAI)</h4></div>
+      <div class="info-grid">
+        <div class="info-field"><label>Провайдер</label><select id="set_llm_provider" style="width:100%;padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--bd);background:var(--bg3);color:var(--text);font-size:13px;outline:none">
+<option value="ollama">🦙 Ollama (локально)</option>
+<option value="lmstudio">🤖 LM Studio (локально)</option>
+<option value="openai">☁️ OpenAI</option>
+<option value="mistral">☁️ Mistral AI</option>
+<option value="openrouter">☁️ OpenRouter</option>
+<option value="custom">✏️ Свой адрес</option>
+</select></div>
+<div class="info-field"><label>Адрес сервера</label><input id="set_llm_url" value="http://127.0.0.1:11434/v1" placeholder="http://127.0.0.1:11434/v1"></div>
+        <div class="info-field"><label>Модель</label><input id="set_llm_model" value="llama3" placeholder="llama3, mistral, gpt-4..."></div>
+        <div class="info-field"><label>API-ключ (если нужен)</label><input id="set_llm_key" type="password" placeholder="Не обязательно"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn btn-primary btn-sm" onclick="saveLLMSettings()">💾 Сохранить</button>
+        <button class="btn btn-sm" onclick="testLLMConnection()">🔌 Проверить</button>
+        <span id="llmTestResult" style="font-size:12px;margin-left:auto;line-height:32px"></span>
+      </div>
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--bd)">
+        <div class="stat-section"><h4>📄 OCR (распознавание текста)</h4></div>
+        <div id="ocrStatusLine" style="margin-bottom:8px;font-size:12px;color:var(--text2)">Проверка...</div>
+        <div style="margin-bottom:8px">
+          <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px">🔧 Движок распознавания</label>
+          <select id="set_ocr_engine" style="width:100%;padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--bd);background:var(--bg3);color:var(--text);font-size:13px;outline:none">
+            <option value="easyocr">EasyOCR — ML-модель (качество, медленнее)</option>
+            <option value="tesseract">Tesseract — быстрый, печатный текст</option>
+            <option value="hybrid">Гибрид — Tesseract, если мало текста → EasyOCR</option>
+          </select>
+        </div>
+        <button class="btn btn-sm" id="installOcrBtn" onclick="installOCR()">📥 Установить EasyOCR (PyTorch ~2 ГБ)</button>
+        <span id="ocrInstallResult" style="font-size:12px;margin-left:8px;line-height:32px;color:var(--text2)"></span>
+      </div>
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--bd)">
+        <button class="sidebar-btn theme-toggle" id="themeToggleSettings" onclick="toggleTheme(event)" style="display:inline-flex;width:auto;padding:8px 16px;margin-bottom:8px" title="Сменить тему: тёмная/светлая">🌙 Переключить тему</button>
+      <button class="btn btn-sm" onclick="location.reload()">🔄 Перезагрузить приложение</button>
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--bd)"><div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--bd)">
+        <h4 style="margin:0 0 8px 0;font-size:13px">📁 Пользовательские категории</h4>
+        <p style="font-size:11px;color:var(--text3);margin:0 0 8px 0">Добавьте свои категории документов. Они появятся в сайдбаре и в выборе типа документа.</p>
+        <div id="customCategoriesList" style="margin-bottom:8px"></div>
+        <div style="display:flex;gap:6px">
+          <input type="text" id="newCatLabel" placeholder="Название" style="flex:1;padding:6px 10px;border-radius:var(--r-sm);border:1px solid var(--bd);background:var(--bg3);color:var(--text);font-size:12px">
+          <div style="display:flex;gap:6px;align-items:flex-start">
+            <div style="position:relative">
+              <button class="btn" id="iconPickerBtn" onclick="toggleIconPicker(event)" title="Выбрать иконку" style="font-size:18px;width:44px;height:34px;padding:0;display:flex;align-items:center;justify-content:center">📁</button>
+              <div id="iconPickerPopup" style="display:none;position:absolute;bottom:100%;left:0;margin-bottom:6px;z-index:100;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--radius);padding:8px;width:280px;box-shadow:0 8px 24px rgba(0,0,0,.4)">
+                <div style="display:flex;flex-wrap:wrap;gap:4px">
+                  <span class="ipick ipick-active" data-icon="📁" onclick="pickIcon(this)">📁</span>
+                  <span class="ipick" data-icon="🩺" onclick="pickIcon(this)">🩺</span>
+                  <span class="ipick" data-icon="💊" onclick="pickIcon(this)">💊</span>
+                  <span class="ipick" data-icon="💉" onclick="pickIcon(this)">💉</span>
+                  <span class="ipick" data-icon="🩸" onclick="pickIcon(this)">🩸</span>
+                  <span class="ipick" data-icon="🦷" onclick="pickIcon(this)">🦷</span>
+                  <span class="ipick" data-icon="👁️" onclick="pickIcon(this)">👁️</span>
+                  <span class="ipick" data-icon="🫀" onclick="pickIcon(this)">🫀</span>
+                  <span class="ipick" data-icon="🫁" onclick="pickIcon(this)">🫁</span>
+                  <span class="ipick" data-icon="🧠" onclick="pickIcon(this)">🧠</span>
+                  <span class="ipick" data-icon="🦴" onclick="pickIcon(this)">🦴</span>
+                  <span class="ipick" data-icon="🩹" onclick="pickIcon(this)">🩹</span>
+                  <span class="ipick" data-icon="🩻" onclick="pickIcon(this)">🩻</span>
+                  <span class="ipick" data-icon="🔬" onclick="pickIcon(this)">🔬</span>
+                  <span class="ipick" data-icon="🧬" onclick="pickIcon(this)">🧬</span>
+                  <span class="ipick" data-icon="🏥" onclick="pickIcon(this)">🏥</span>
+                  <span class="ipick" data-icon="🚑" onclick="pickIcon(this)">🚑</span>
+                  <span class="ipick" data-icon="📋" onclick="pickIcon(this)">📋</span>
+                  <span class="ipick" data-icon="📄" onclick="pickIcon(this)">📄</span>
+                  <span class="ipick" data-icon="📊" onclick="pickIcon(this)">📊</span>
+                  <span class="ipick" data-icon="🔍" onclick="pickIcon(this)">🔍</span>
+                  <span class="ipick" data-icon="🩼" onclick="pickIcon(this)">🩼</span>
+                  <span class="ipick" data-icon="⚕️" onclick="pickIcon(this)">⚕️</span>
+                  <span class="ipick" data-icon="🧪" onclick="pickIcon(this)">🧪</span>
+                </div>
+              </div>
+            </div>
+            <input type="text" id="newCatIcon" placeholder="своя" maxlength="2" style="width:50px;padding:6px;border-radius:var(--r-sm);border:1px solid var(--bd);background:var(--bg3);color:var(--text);font-size:12px;text-align:center" oninput="document.getElementById('iconPickerPopup').querySelector('.ipick-active')?.classList.remove('ipick-active');document.getElementById('iconPickerBtn').textContent=this.value||'📁'">
+          </div>
+          <button class="btn btn-sm btn-primary" onclick="addCustomCategory()">➕</button>
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" id="set_disable_hints" onchange="localStorage.setItem('meddoc_hints_disabled',this.checked?'1':'')"> Отключить подсказки при запуске</label></div>
+        <span style="font-size:11px;color:var(--text3);margin-left:8px">после изменения настроек</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+<script>
+// ═══════════ STATE ═══════════
+let documents=[],currentFilter='all',currentTag='',currentPatient='all',currentDocId=null,ws=null,wsPingInterval=null;
+const ICON={analysis:'📊',prescription:'💊',diagnosis:'📋',radiology:'🩻',discharge:'📄',other:'📁'};
+const LABEL={analysis:'Анализ',prescription:'Рецепт',diagnosis:'Диагноз',radiology:'Снимок',discharge:'Выписка',other:'Документ'};
+function icon(t){return ICON[t]||'📁'}function tlabel(t){return LABEL[t]||'Документ'}
+function sizeF(b){if(!b)return'0 B';if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(0)+' KB';return(b/1048576).toFixed(1)+' MB'}
+function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function periodLabel(ds){if(!ds)return'Без даты';const d=new Date(ds+'T00:00:00'),n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()),dd=Math.floor((t-d)/86400000);if(dd===0)return'Сегодня';if(dd===1)return'Вчера';if(dd<7)return'На этой неделе';const ms=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];return d.getFullYear()===n.getFullYear()?ms[d.getMonth()]+' '+d.getFullYear():ms[d.getMonth()]+' '+d.getFullYear()}
+function notify(msg,t){const el=document.createElement('div');el.className='notification '+t;el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),4000)}
+
+// ═══════════ AUTH ═══════════
+// ═══════════ АВТОРИЗАЦИЯ (многопользовательская) ═══════════
+
+let currentUser = null;
+let selectedUsername = '';
+
+async function checkAuth(){
+  const r=await fetch('/api/status'),st=await r.json();
+  if(st.unlocked && st.current_user){
+    currentUser=st.current_user;
+    document.getElementById('authOverlay').style.display='none';
+    document.getElementById('userBadge').textContent=currentUser.role==='admin'?'👑 '+currentUser.username:'👤 '+currentUser.username;
+    document.getElementById('userBadge').style.display='inline';
+    document.getElementById('adminPanelBtn').style.display=currentUser.role==='admin'?'inline-flex':'none';
+    loadDocs();connectWS();return
+  }
+  document.getElementById('authOverlay').style.display='flex';
+  document.getElementById('userBadge').style.display='none';
+  document.getElementById('adminPanelBtn').style.display='none';
+  showUsers()
+}
+
+function showUsers(){
+  document.getElementById('authUsersBox').classList.remove('hidden');
+  document.getElementById('authPinBox').classList.add('hidden');
+  document.getElementById('authRegisterBox').classList.add('hidden');
+  document.getElementById('recoveryBox').classList.add('hidden');
+  document.getElementById('authSubtitle').textContent='Выберите пользователя';
+  var list=document.getElementById('userList');
+  // If buttons already injected by server (non-empty div, no loading), keep them
+  if(list.children.length>0 && !list.querySelector('.loading')){
+    return
+  }
+  var cached=window.__USERS__;
+  if(cached&&cached.length>0){
+    renderUsers(cached,list);return
+  }
+  list.innerHTML='<span class="loading">Загрузка...</span>';
+  fetch('/api/auth/users').then(function(r){
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return r.json()
+  }).then(function(d){
+    var users=d&&d.users?d.users:[];
+    window.__USERS__=users;
+    renderUsers(users,list)
+  }).catch(function(e){
+    console.log('showUsers error:',e);
+    list.innerHTML='<span style="color:var(--red)">'+esc(e.message)+'</span>';
+    setTimeout(function(){
+      fetch('/api/auth/users').then(function(r){return r.json()}).then(function(d){
+        var users=d&&d.users?d.users:[];
+        window.__USERS__=users;
+        if(users.length)renderUsers(users,list)
+      }).catch(function(){})
+    },2000)
+  })
+}
+function renderUsers(users,list){
+  list.innerHTML='';
+  if(!users||users.length===0){showRegister();return}
+  for(var i=0;i<users.length;i++){
+    var u=users[i];
+    var btn=document.createElement('button');
+    btn.className='user-btn';
+    btn.innerHTML=(u.role==='admin'?'👑 ':'👤 ')+esc(u.username);
+    btn.onclick=(function(n){return function(){selectUser(n)}})(u.username);
+    list.appendChild(btn)
+  }
+}
+
+function selectUser(username){
+  selectedUsername=username;
+  document.getElementById('authUsersBox').classList.add('hidden');
+  document.getElementById('authPinBox').classList.remove('hidden');
+  document.getElementById('pinUsername').textContent=esc(username);
+  document.getElementById('authError').textContent='';
+  document.getElementById('authInput').value='';
+  document.getElementById('authInput').focus()
+}
+
+function showRegister(){
+  document.getElementById('authUsersBox').classList.add('hidden');
+  document.getElementById('authPinBox').classList.add('hidden');
+  document.getElementById('authRegisterBox').classList.remove('hidden');
+  document.getElementById('recoveryBox').classList.add('hidden');
+  document.getElementById('regError').textContent='';
+  document.getElementById('regUsername').value='';
+  document.getElementById('regPin1').value='';
+  document.getElementById('regPin2').value='';
+  document.getElementById('regUsername').focus()
+}
+
+document.getElementById('createUserBtn').addEventListener('click',showRegister);
+document.getElementById('backToUsersBtn').addEventListener('click',showUsers);
+document.getElementById('backFromRegBtn').addEventListener('click',showUsers);
+
+document.getElementById('authInput').addEventListener('keydown',function(e){
+  if(e.key==='Enter')document.getElementById('authBtn').click()
+});
+document.getElementById('authBtn').addEventListener('click',async function(){
+  const pin=document.getElementById('authInput').value,err=document.getElementById('authError');
+  err.textContent='';
+  if(pin.length<4){err.textContent='ПИН должен быть минимум 4 символа';return}
+  const r=await fetch('/api/auth/login',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({username:selectedUsername,pin})
+  });
+  if(!r.ok){const e=await r.json();err.textContent=e.detail||'Неверный ПИН';return}
+  const d=await r.json();
+  currentUser=d.user;
+  document.getElementById('authOverlay').style.display='none';
+  document.getElementById('userBadge').textContent=currentUser.role==='admin'?'👑 '+currentUser.username:'👤 '+currentUser.username;
+  document.getElementById('userBadge').style.display='inline';
+  document.getElementById('adminPanelBtn').style.display=currentUser.role==='admin'?'inline-flex':'none';
+  documents=d.documents||[];renderAll();connectWS()
+});
+
+document.getElementById('regBtn').addEventListener('click',async function(){
+  const err=document.getElementById('regError');
+  err.textContent='';
+  const username=document.getElementById('regUsername').value.trim();
+  const pin1=document.getElementById('regPin1').value;
+  const pin2=document.getElementById('regPin2').value;
+  if(username.length<2){err.textContent='Имя должно быть минимум 2 символа';return}
+  if(pin1.length<4){err.textContent='ПИН должен быть минимум 4 символа';return}
+  if(pin1!==pin2){err.textContent='ПИН-коды не совпадают';return}
+  const r=await fetch('/api/auth/register',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({username,pin:pin1})
+  });
+  if(!r.ok){const e=await r.json();err.textContent=e.detail||'Ошибка регистрации';return}
+  const d=await r.json();
+  currentUser=d.user;
+  document.getElementById('authOverlay').style.display='none';
+  document.getElementById('userBadge').textContent=currentUser.role==='admin'?'👑 '+currentUser.username:'👤 '+currentUser.username;
+  document.getElementById('userBadge').style.display='inline';
+  document.getElementById('adminPanelBtn').style.display=currentUser.role==='admin'?'inline-flex':'none';
+  if(d.recovery_code){
+    document.getElementById('recoveryCode').textContent=d.recovery_code;
+    document.getElementById('recoveryBox').classList.remove('hidden')
+  }
+  documents=d.documents||[];renderAll();connectWS()
+});
+
+document.getElementById('lockBtn').addEventListener('click',async function(){
+  await fetch('/api/auth/logout',{method:'POST'});
+  currentUser=null;documents=[];renderAll();
+  document.getElementById('authOverlay').style.display='flex';
+  document.getElementById('userBadge').style.display='none';
+  document.getElementById('adminPanelBtn').style.display='none';
+  if(ws)ws.close();
+  showUsers()
+});
+
+// ═══════════ АДМИН ПАНЕЛЬ ═══════════
+
+document.getElementById('adminPanelBtn').addEventListener('click',openAdminModal);
+
+function openAdminModal(){
+  const modal=document.getElementById('adminModal');
+  modal.classList.add('open');modal.style.display='flex';
+  loadAdminUsers()
+}
+function closeAdminModal(){
+  const modal=document.getElementById('adminModal');
+  modal.classList.remove('open');modal.style.display='none'
+}
+async function loadAdminUsers(){
+  const el=document.getElementById('adminUserList');
+  el.innerHTML='<span class="loading">Загрузка...</span>';
+  try{
+    const r=await fetch('/api/auth/users');
+    if(!r.ok){el.innerHTML='<span style="color:var(--red)">Ошибка загрузки</span>';return}
+    const d=await r.json();
+    if(!d.users||d.users.length===0){el.innerHTML='<span style="color:var(--text3)">Нет пользователей</span>';return}
+    let html='<div style="display:flex;flex-direction:column;gap:8px">';
+    d.users.forEach(u=>{
+      const icon=u.role==='admin'?'👑 ':'👤 ';
+      const created=u.created_at||'—';
+      html+='<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--bg3)">'
+        +'<div><div>'+icon+esc(u.username)+'</div><div style="font-size:11px;color:var(--text3)">Роль: '+u.role+' · создан: '+created+'</div></div>';
+      if(u.role!=='admin'){
+        html+='<button class="btn btn-sm" style="background:var(--red);color:#fff" onclick="deleteAdminUser(\''+u.id+'\')">✕</button>'
+      }
+      html+='</div>'
+    });
+    html+='</div>';
+    el.innerHTML=html
+  }catch(e){el.innerHTML='<span style="color:var(--red)">Ошибка соединения</span>'}
+}
+async function deleteAdminUser(userId){
+  if(!confirm('Удалить этого пользователя и все его документы?'))return;
+  try{
+    const r=await fetch('/api/auth/users/'+userId,{method:'DELETE'});
+    if(!r.ok){const e=await r.json();alert(e.detail||'Ошибка');return}
+    loadAdminUsers()
+  }catch(e){alert('Ошибка соединения')}
+}
+async function createAdminUser(){
+  const err=document.getElementById('adminCreateError');
+  err.textContent='';
+  const username=document.getElementById('adminNewUsername').value.trim();
+  const pin=document.getElementById('adminNewPin').value;
+  if(!username||username.length<2){err.textContent='Имя минимум 2 символа';return}
+  if(!pin||pin.length<4){err.textContent='ПИН минимум 4 символа';return}
+  try{
+    const r=await fetch('/api/auth/register',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username,pin})
+    });
+    const d=await r.json();
+    if(!r.ok){err.textContent=d.detail||'Ошибка';return}
+    document.getElementById('adminNewUsername').value='';
+    document.getElementById('adminNewPin').value='';
+    loadAdminUsers()
+  }catch(e){err.textContent='Ошибка соединения'}
+}
+
+// ═══════════ WEBSOCKET ═══════════
+function connectWS(){
+  if(ws&&(ws.readyState===WebSocket.OPEN||ws.readyState===WebSocket.CONNECTING)){ws.close();ws=null}
+  if(wsPingInterval){clearInterval(wsPingInterval);wsPingInterval=null}
+  const proto=location.protocol==='https:'?'wss':'ws';
+  ws=new WebSocket(proto+'://'+location.host+'/ws');
+  ws.onmessage=function(e){try{const m=JSON.parse(e.data);handleWS(m.event,m.data)}catch(ex){}};
+  ws.onclose=function(){ws=null;setTimeout(connectWS,2000)};
+  ws.onopen=function(){wsPingInterval=setInterval(function(){if(ws&&ws.readyState===WebSocket.OPEN)ws.send('ping')},30000)}
+}
+function handleWS(event,data){
+  switch(event){
+    case'document-added':if(data.document&&!documents.some(d=>d.id===data.document.id)){documents.unshift(data.document);renderAll();notify('Документ добавлен','success')}break;
+    case'document-updated':
+      if(data.document){const i=documents.findIndex(d=>d.id===data.document.id);if(i>=0)documents[i]=data.document;else documents.push(data.document);renderAll();if(currentDocId===data.document.id)openDetail(data.document.id)}break;
+    case'document-deleted':documents=documents.filter(d=>d.id!==data.doc_id);renderAll();if(currentDocId===data.doc_id)closeModal();break;
+    case'ocr-progress':case'ocr-status':
+      if(!data.doc_id)break;const i=documents.findIndex(d=>d.id===data.doc_id);if(i>=0){documents[i].note=data.message||'';renderAll();if(currentDocId===data.doc_id)updateDetailNote(data.message)}break;
+    case'ocr-error':
+      if(data.doc_id){const i=documents.findIndex(d=>d.id===data.doc_id);if(i>=0){documents[i].note='❌ '+(data.error||'Ошибка');renderAll()}notify('Ошибка OCR: '+(data.error||''),'error')}break;
+  }
+}
+
+// ═══════════ API ═══════════
+async function loadDocs(){try{const r=await fetch('/api/documents');if(!r.ok)return;documents=(await r.json()).documents||[];renderAll()}catch(e){notify('Ошибка загрузки','error')}}
+
+// ═══════════ RENDER ═══════════
+function updatePatientName(){
+  const el=document.getElementById('patientName');
+  const pats={};documents.forEach(d=>{const p=(d.patient||'').trim();if(p)pats[p]=(pats[p]||0)+1});
+  const sorted=Object.entries(pats).sort((a,b)=>b[1]-a[1]);
+  if(sorted.length){el.textContent='👤 '+sorted[0][0];el.style.display='inline'}
+  else el.style.display='none'
+}
+function renderAll(){updatePatientName();renderTimeline();renderTagFilters();document.getElementById('docCount').textContent=documents.length+' документов'}
+async function toggleStar(id){
+  const d=documents.find(x=>x.id===id);if(!d)return;
+  const val=d.starred?0:1;
+  try{await fetch('/api/documents/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({starred:val})});d.starred=val;renderAll()}catch(e){}
+}
+function renderTimeline(){
+  const el=document.getElementById('timeline');
+  let filtered=documents;
+  if(currentFilter!=='all'&&currentFilter!=='starred')filtered=filtered.filter(d=>d.doc_type===currentFilter);
+  if(currentFilter==='starred')filtered=filtered.filter(d=>d.starred);
+  if(currentTag)filtered=filtered.filter(d=>d.tags&&d.tags.split(',').map(function(t){return t.trim().toLowerCase()}).includes(currentTag.toLowerCase()));
+  if(currentPatient!=='all')filtered=filtered.filter(d=>(d.patient||'Без имени')===currentPatient);
+  const q=document.getElementById('searchInput').value.trim().toLowerCase();
+  const hasSearch=!!q;
+  if(hasSearch)filtered=filtered.filter(d=>{const txt=(d.file_name+' '+(d.note||'')+' '+(d.ocr_text||'')+' '+(d.patient||'')+' '+(d.doctor||'')).toLowerCase();return txt.includes(q)});
+  if(filtered.length===0){el.innerHTML='<div class="empty-state"><div class="big-icon">📂</div><h3>Нет документов</h3><p style="color:var(--text3);font-size:13px;">'+(hasSearch?'Ничего не найдено по запросу «'+esc(q)+'»':'Загрузите PDF или изображение')+'</p></div>';return}
+  // Подсветка поискового запроса
+  function highlight(t){if(!hasSearch)return esc(t);const i=t.toLowerCase().indexOf(q);if(i<0)return esc(t);return esc(t.substring(0,i))+'<mark>'+esc(t.substring(i,i+q.length))+'</mark>'+esc(t.substring(i+q.length))}
+  const groups={};filtered.forEach(d=>{const p=periodLabel(d.doc_date);if(!groups[p])groups[p]=[];groups[p].push(d)});
+  let html='';Object.entries(groups).forEach(([period,docs])=>{
+    html+='<div class="period-header">'+period+' <span style="font-weight:400;font-size:11px;color:var(--text3)">('+docs.length+')</span></div>';
+    docs.forEach(d=>{
+      const note=d.note?'<div style="margin-top:4px"><span class="note-badge">'+highlight(d.note)+'</span></div>':'';
+      let ocr='';
+      if(d.ocr_text){
+        const snippet=d.ocr_text.substring(0,120);
+        ocr='<div style="margin-top:2px;font-size:11px;color:var(--text2);line-height:1.4">📝 '+highlight(snippet)+(d.ocr_text.length>120?'…':'')+'</div>'
+      }
+      const nameH=highlight(d.file_name);
+      const patH=d.patient?('<span>👤 '+highlight(d.patient)+'</span>'):'';
+      const docH=d.doctor?('<span>👨‍⚕️ '+highlight(d.doctor)+'</span>'):'';
+      const specH=d.doctor_spec?('<span>🔬 '+highlight(d.doctor_spec)+'</span>'):'';
+      const clinicH=d.clinic?('<span>🏥 '+highlight(d.clinic)+'</span>'):'';
+      const starH='<span style="cursor:pointer;font-size:16px;margin-right:6px" onclick="event.stopPropagation();toggleStar(\''+d.id+'\')">'+(d.starred?'⭐':'☆')+'</span>';
+      const metaParts=[tlabel(d.doc_type),sizeF(d.file_size),patH,docH,specH,clinicH].filter(Boolean);
+      const nlpSummary=d.nlp_summary?'<div style="margin-top:3px;font-size:11px;color:var(--green);line-height:1.4">🧠 '+highlight(d.nlp_summary)+'</div>':'';
+      const tagsH=d.tags?'<div style="margin-top:3px;font-size:11px;color:var(--text2);line-height:1.4">🏷️ '+d.tags.split(',').map(function(t){return '<span onclick="event.stopPropagation();setTagFilter(\''+esc(t.trim())+'\')" style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px" title="Фильтр по тегу: '+esc(t.trim())+'">'+esc(t.trim())+'</span>'}).join(', ')+'</div>':'';
+      html+='<div class="card" onclick="openDetail(\''+d.id+'\')"><div class="icon">'+icon(d.doc_type)+'<img class="thumb" src="/api/documents/'+d.id+'/thumbnail" alt="" onerror="this.style.display=\'none\'" loading="lazy"></div><div class="info"><div class="title">'+starH+nameH+'</div><div class="meta">'+metaParts.join(' · ')+'</div>'+note+ocr+nlpSummary+tagsH+'</div><div class="card-date">'+(d.doc_date||'—')+'</div></div>'})});
+  el.innerHTML=html;
+  // Force scrollbar visibility when there are many documents
+  if(el.scrollHeight>el.clientHeight+10){el.style.overflowY='scroll'}else{el.style.overflowY='auto'}
+  // Обновляем счётчик
+  document.getElementById('docCount').textContent=filtered.length+' из '+documents.length+(hasSearch?' найдено':' документов');
+  // Обновляем теги в сайдбаре
+  renderTagFilters()
+}
+
+// ═══════════ FILTERS ═══════════
+// Функция фильтрации по категориям
+function setCategoryFilter(f){
+  currentTag=''; // сбрасываем тег при выборе категории
+  document.querySelectorAll('#sidebarFilters .fi').forEach(function(e){e.classList.toggle('active',e.dataset.filter===f)});
+  document.querySelectorAll('#sidebarTagFilters .tg').forEach(function(e){e.classList.remove('active')});
+  window.currentFilter=f;
+  renderTimeline()
+};
+document.querySelectorAll('.fi[data-filter]').forEach(el=>{el.addEventListener('click',function(){setCategoryFilter(this.dataset.filter)})});
+document.getElementById('searchInput').addEventListener('input',renderTimeline);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(document.getElementById('lightbox').classList.contains('open'))closeLightbox();else closeModal()}if(e.key==='Enter'&&document.activeElement===document.getElementById('authInput'))document.getElementById('authBtn').click()});
+
+// ═══════════ TAG FILTERS ═══════════
+function renderTagFilters(){
+  var el=document.getElementById('sidebarTagFilters');
+  var section=document.getElementById('sidebarTagsSection');
+  if(!el||!section)return;
+  // Собираем все уникальные теги
+  var tags={};
+  documents.forEach(function(d){
+    if(!d.tags)return;
+    d.tags.split(',').forEach(function(t){
+      t=t.trim();
+      if(t)tags[t]=(tags[t]||0)+1;
+    })
+  });
+  var tagNames=Object.keys(tags);
+  if(!tagNames.length){section.style.display='none';return}
+  section.style.display='';
+  el.innerHTML=tagNames.sort().map(function(t){
+    var active=currentTag&&currentTag.toLowerCase()===t.toLowerCase()?' active':'';
+    return '<span class="fi tg'+active+'" data-tag="'+esc(t)+'" onclick="setTagFilter(\''+esc(t)+'\')" title="Фильтр по тегу: '+esc(t)+'">🏷️ '+esc(t)+' ('+tags[t]+')</span>';
+  }).join('')
+}
+function setTagFilter(tag){
+  // Клик по тому же тегу — сброс
+  if(currentTag&&currentTag.toLowerCase()===tag.toLowerCase()){currentTag='';}
+  else{currentTag=tag;}
+  // Сбрасываем категорию
+  document.querySelectorAll('#sidebarFilters .fi').forEach(function(e){e.classList.remove('active');document.querySelector('[data-filter="all"]').classList.add('active')});
+  document.querySelectorAll('#sidebarTagFilters .tg').forEach(function(e){e.classList.toggle('active',e.dataset.tag&&currentTag&&e.dataset.tag.toLowerCase()===currentTag.toLowerCase())});
+  window.currentFilter='all';
+  renderTimeline()
+};
+
+// ═══════════ DETAIL ═══════════
+async function openDetail(id){
+  currentDocId=id;const doc=documents.find(d=>d.id===id);if(!doc)return;
+  const el=document.getElementById('detailContent');
+  el.innerHTML='<div class="detail-header"><div class="detail-icon">'+icon(doc.doc_type)+'</div><div class="detail-info"><h2>'+esc(doc.file_name)+'</h2><div class="meta">'+tlabel(doc.doc_type)+' · '+sizeF(doc.file_size)+' · '+(doc.doc_date||'Без даты')+'</div></div></div><div class="detail-tabs"><div class="detail-tab active" data-tab="info">📋 Карточка</div><div class="detail-tab" data-tab="preview">👁 Просмотр</div><div class="detail-tab" data-tab="ocr">📝 Текст</div></div><div class="detail-body"><div class="tab-content" id="tabInfo"></div><div class="tab-content hidden" id="tabPreview"></div><div class="tab-content hidden" id="tabOcr"></div></div><div id="detailStatus"></div><div style="display:flex;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--bd)"><button class="btn btn-primary btn-sm" onclick="saveDoc()">💾 Сохранить</button><button class="btn btn-sm" onclick="printDoc()">🖨️ Печать</button><button class="btn btn-sm" id="ocrBtn" onclick="runOcr(\''+doc.id+'\')">🔍 Распознать текст</button><button class="btn btn-sm" id="splitPdfBtn" onclick="splitPdf(\''+doc.id+'\')" style="display:'+(doc.file_type==='pdf'?'inline-flex':'none')+'">📑 Разделить PDF</button><button class="btn btn-sm" onclick="askAI()" id="aiBtn" title="Спросить про документ">🤖 Спросить ИИ</button><button class="btn btn-danger btn-sm" onclick="deleteDoc(\''+doc.id+'\')" style="margin-left:auto">🗑 Удалить</button></div><div id="aiChat" class="hidden" style="margin-top:12px;border-top:1px solid var(--bd);padding-top:12px"><div id="aiMessages" style="max-height:250px;overflow-y:auto;margin-bottom:8px;font-size:13px;line-height:1.5"></div><div style="display:flex;gap:8px"><input id="aiQuestion" placeholder="Что хотите узнать о документе?" style="flex:1;padding:8px 12px;border-radius:var(--r-sm);border:1px solid var(--bd);background:var(--bg3);color:var(--text);font-size:13px;outline:none"><button class="btn btn-primary btn-sm" onclick="sendAI()">➡️</button></div></div>';
+  renderTab('info');
+  const dm=document.getElementById('detailModal');
+  dm.classList.add('open');dm.style.display='flex';
+  document.querySelectorAll('.detail-tab').forEach(tab=>{tab.addEventListener('click',function(){document.querySelectorAll('.detail-tab').forEach(t=>t.classList.remove('active'));this.classList.add('active');renderTab(this.dataset.tab)})});
+  if(doc.note&&(doc.note.includes('⏳')||doc.note.includes('Распознавание')))showOcrStatus(doc.note);
+}
+function showOcrStatus(msg){
+  const el=document.getElementById('detailStatus');
+  el.innerHTML='<div class="ocr-progress"><span>'+esc(msg)+'</span><div class="progress-wrap"><div class="progress-bar pulse"></div></div></div>';
+  const btn=document.getElementById('ocrBtn');if(btn)btn.disabled=true
+}
+function updateDetailNote(msg){
+  const el=document.getElementById('detailStatus');
+  if(!el)return;
+  if(!el.innerHTML){
+    // Если статус ещё не отображался — показываем
+    el.innerHTML='<div class="ocr-progress"><span>'+esc(msg)+'</span><div class="progress-wrap"><div class="progress-bar pulse"></div></div></div>';
+    const btn=document.getElementById('ocrBtn');if(btn)btn.disabled=true
+  }else{
+    const sp=el.querySelector('span');
+    if(sp)sp.textContent=msg
+  }
+}
+function renderTab(tab){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.add('hidden'));
+  const doc=documents.find(d=>d.id===currentDocId);if(!doc)return;
+  if(tab==='info'){
+    const sel=(v)=>{
+  let opts='';
+  try{
+    const ccats=JSON.parse(localStorage.getItem('meddoc_custom_categories')||'[]');
+    ccats.forEach(function(c){opts+='<option value="'+esc(c.label)+'"'+(v===c.label?' selected':'')+'>'+c.icon+' '+esc(c.label)+'</option>'});
+  }catch(e){}
+  const builtin=[['analysis','🧪 Анализ'],['prescription','💊 Рецепт'],['diagnosis','🩺 Диагноз'],['xray','🩻 Снимок'],['discharge','📄 Выписка'],['other','📁 Другое']];
+  builtin.forEach(function(p){opts+='<option value="'+p[0]+'"'+(v===p[0]?' selected':'')+'>'+p[1]+'</option>'});
+  return '<select id="fld_doc_type">'+opts+'</select>'
+}
+    let entitiesHtml='';
+    if(doc.nlp_entities){
+      try{
+        const e=JSON.parse(doc.nlp_entities);
+        const fmt=(arr)=>arr.map(i=>(typeof i==='string'?i:(i.context==='excluded'?'':(i.context==='confirmed'?'✅ ':(i.context==='suspected'?'🔍 ':'📎 '))+i.text))).filter(Boolean).join(', ');
+        if(e.diagnoses&&e.diagnoses.length)entitiesHtml+='<div class="ent-row"><span class="ent-icon">📋</span><span class="ent-label">Диагнозы:</span><span class="ent-val">'+fmt(e.diagnoses)+'</span></div>';
+        if(e.medications&&e.medications.length)entitiesHtml+='<div class="ent-row"><span class="ent-icon">💊</span><span class="ent-label">Препараты:</span><span class="ent-val">'+fmt(e.medications)+'</span></div>';
+        if(e.doctors&&e.doctors.length)entitiesHtml+='<div class="ent-row"><span class="ent-icon">👨‍⚕️</span><span class="ent-label">Врачи:</span><span class="ent-val">'+fmt(e.doctors)+'</span></div>';
+        if(e.dates&&e.dates.length)entitiesHtml+='<div class="ent-row"><span class="ent-icon">📅</span><span class="ent-label">Даты:</span><span class="ent-val">'+fmt(e.dates)+'</span></div>';
+      }catch(ex){}
+    }
+    document.getElementById('tabInfo').innerHTML='<div class="info-grid"><div class="info-field"><label>Тип</label>'+sel(doc.doc_type)+'</div><div class="info-field"><label>Дата</label><input id="fld_doc_date" type="date" value="'+(doc.doc_date||'')+'"></div><div class="info-field"><label>Пациент</label><input id="fld_patient" value="'+esc(doc.patient||'')+'"></div><div class="info-field"><label>Врач</label><input id="fld_doctor" value="'+esc(doc.doctor||'')+'"></div><div class="info-field"><label>Клиника</label><input id="fld_clinic" value="'+esc(doc.clinic||'')+'"></div></div><div class="info-field"><label>Специализация врача</label><input id="fld_doctor_spec" list="specList" value="'+esc(doc.doctor_spec||'')+'"></div><datalist id="specList"><option value="Терапевт"><option value="Невролог"><option value="Хирург"><option value="Кардиолог"><option value="Эндокринолог"><option value="Офтальмолог"><option value="Отоларинголог (ЛОР)"><option value="Дерматолог"><option value="Гинеколог"><option value="Уролог"><option value="Ортопед"><option value="Травматолог"><option value="Педиатр"><option value="Психиатр"><option value="Онколог"><option value="Гастроэнтеролог"><option value="Пульмонолог"><option value="Нефролог"><option value="Ревматолог"><option value="Аллерголог"><option value="Инфекционист"><option value="Функциональная диагностика"><option value="УЗИ"><option value="Рентгенолог"><option value="Анестезиолог"><option value="Физиотерапевт"><option value="Логопед"><option value="Диетолог"></datalist><div class="info-field"><label>Теги</label><input id="fld_tags" placeholder="анализы, сердце, ребёнок" value="'+esc(doc.tags||'')+'"></div><div class="info-field"><label>Заметка</label><textarea id="fld_note">'+esc(doc.note||'')+'</textarea></div>'+(entitiesHtml?'<div class="entities-section"><h4 style="font-size:12px;color:var(--text2);text-transform:uppercase;margin:12px 0 6px;letter-spacing:.5px">🧠 Извлечённые сущности</h4>'+entitiesHtml+'</div>':'');
+    document.getElementById('tabInfo').classList.remove('hidden')
+  }else if(tab==='preview'){loadPreview(doc.id);document.getElementById('tabPreview').classList.remove('hidden')}
+  else if(tab==='ocr'){
+    const txt=doc.ocr_text?'<div class="ocr-page" contenteditable="true" id="ocrEditor">'+esc(doc.ocr_text)+'</div><div class="mark-toolbar" style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn btn-xs" onclick="markAs(\'patient\')" title="Выделите текст и нажмите">👤 Пациент</button><button class="btn btn-xs" onclick="markAs(\'doctor\')" title="Выделите текст и нажмите">👨‍⚕️ Врач</button><button class="btn btn-xs" onclick="markAs(\'clinic\')" title="Выделите текст и нажмите">🏥 Клиника</button><button class="btn btn-xs" onclick="markAs(\'diagnosis\')" title="Выделите текст и нажмите">📋 Диагноз</button><button class="btn btn-xs" onclick="markAs(\'doctor_spec\')" title="Выделите текст и нажмите">🔬 Специализация</button><button class="btn btn-xs" onclick="markAs(\'doc_date\')" title="Выделите текст и нажмите">📅 Дата</button></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary btn-sm" onclick="saveOcrText()">💾 Сохранить текст</button><button class="btn btn-sm" onclick="resetOcrText()">↺ Отменить</button></div>':'<span style="color:var(--text3)">Текст ещё не распознан</span>';
+    document.getElementById('tabOcr').innerHTML=txt;document.getElementById('tabOcr').classList.remove('hidden')
+  }
+}
+
+// ─── Ручная разметка полей ─────────────
+function parseRusDate(str){
+  const months={'января':1,'февраля':2,'марта':3,'апреля':4,'мая':5,'июня':6,'июля':7,'августа':8,'сентября':9,'октября':10,'ноября':11,'декабря':12};
+  str=str.trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  let m=str.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})$/);
+  if(m) return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+  m=str.match(/^(\d{1,2})\s*([а-яё]+)\s*(\d{4})$/i);
+  if(m&&months[m[2].toLowerCase()]) return m[3]+'-'+String(months[m[2].toLowerCase()]).padStart(2,'0')+'-'+m[1].padStart(2,'0');
+  return null;
+}
+// ─── Нормализация ФИО ─────────────
+function normalizeName(name){
+  name=name.trim().replace(/\.+$/,'');
+  // Уже Фамилия И.О.
+  if(/^[А-ЯЁ][а-яё]+\s+[А-ЯЁ]\.[А-ЯЁ]\.$/.test(name)) return name;
+  // Фамилия И.О (без последней точки)
+  if(/^[А-ЯЁ][а-яё]+\s+[А-ЯЁ]\.[А-ЯЁ]$/.test(name)) return name+'.';
+  // Фамилия Имя Отчество
+  var m=name.match(/^([А-ЯЁ][а-яё]+)\s+([А-ЯЁ])[а-яё]*\s+([А-ЯЁ])[а-яё]*$/);
+  if(m) return m[1]+' '+m[2]+'.'+m[3]+'.';
+  // Фамилия Имя
+  m=name.match(/^([А-ЯЁ][а-яё]+)\s+([А-ЯЁ])[а-яё]*$/);
+  if(m) return m[1]+' '+m[2]+'.';
+  return name;
+}
+
+function markAs(field){
+  const sel=window.getSelection();
+  let txt=sel.toString().trim();
+  if(!txt){notify('Выделите текст в документе','error');return}
+  // Диагноз → в извлечённые сущности (nlp_entities)
+  if(field==='diagnosis'){
+    const doc=documents.find(d=>d.id===currentDocId);
+    if(!doc)return;
+    let entities={diagnoses:[],medications:[],doctors:[]};
+    try{entities=JSON.parse(doc.nlp_entities||'{}')}catch(e){}
+    if(!entities.diagnoses)entities.diagnoses=[];
+    entities.diagnoses.push({text:txt,context:'confirmed'});
+    fetch('/api/documents/'+doc.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      nlp_entities:JSON.stringify(entities),
+      patient:document.getElementById('fld_patient')?.value||doc.patient||'',
+      doctor_spec:document.getElementById('fld_doctor_spec')?.value||doc.doctor_spec||'',
+      doctor_spec:document.getElementById('fld_doctor_spec')?.value||doc.doctor_spec||'',
+      doctor:document.getElementById('fld_doctor')?.value||doc.doctor||'',
+      clinic:document.getElementById('fld_clinic')?.value||doc.clinic||'',
+      doc_date:document.getElementById('fld_doc_date')?.value||doc.doc_date||'',
+      note:document.getElementById('fld_note')?.value||doc.note||''
+    })})
+    .then(r=>{if(r.ok){r.json().then(j=>{if(j.document){const i=documents.findIndex(d=>d.id===doc.id);if(i>=0)documents[i]=j.document};notify('\u2705 Диагноз добавлен в сущности','success');if(currentDocId)openDetail(doc.id)})}else notify('Ошибка сохранения','error')})
+    .catch(e=>notify('Ошибка: '+e.message,'error'));
+    return
+  }
+  // Дата → парсинг и установка в type="date"
+  if(field==='doc_date'){
+    const parsed=parseRusDate(txt);
+    if(parsed){txt=parsed}else{notify('Не удалось распознать дату','error');return}
+  }
+  // Остальные поля: пациент, врач, клиника
+  const map={patient:'fld_patient',doctor:'fld_doctor',clinic:'fld_clinic',doctor_spec:'fld_doctor_spec',doc_date:'fld_doc_date'};
+  const inputId=map[field];
+  if(!inputId)return;
+  const input=document.getElementById(inputId);
+  if(input){
+    // Нормализация ФИО для пациента и врача
+    if(field==='patient'||field==='doctor')txt=normalizeName(txt);
+    input.value=txt;
+    input.style.transition='background .3s';input.style.background='var(--green)';
+    setTimeout(()=>{input.style.background=''},1000);
+    notify('\u2705 Поле обновлено','success')
+  }
+}
+
+async function saveDoc(){
+  const doc=documents.find(d=>d.id===currentDocId);if(!doc)return;
+  const d={doc_type:document.getElementById('fld_doc_type').value,doc_date:document.getElementById('fld_doc_date').value,patient:document.getElementById('fld_patient').value,doctor:document.getElementById('fld_doctor').value,doctor_spec:document.getElementById('fld_doctor_spec').value,clinic:document.getElementById('fld_clinic').value,tags:document.getElementById('fld_tags').value,note:document.getElementById('fld_note').value};
+  try{const r=await fetch('/api/documents/'+doc.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+    if(!r.ok){const j=await r.json().catch(()=>({detail:r.statusText}));notify('Ошибка: '+(j.detail||j.error||'Сохранение не удалось'),'error')}
+    else notify('Сохранено','success')
+  }catch(e){notify('Ошибка: '+e.message,'error')}
+}
+async function saveOcrText(){
+  const doc=documents.find(d=>d.id===currentDocId);if(!doc)return;
+  const txt=document.getElementById('ocrEditor').innerText;
+  try{const r=await fetch('/api/documents/'+doc.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({ocr_text:txt})});
+    if(!r.ok){const j=await r.json().catch(()=>({detail:r.statusText}));notify('Ошибка: '+(j.detail||j.error||'Сохранение не удалось'),'error')}
+    else{notify('Текст сохранён','success');doc.ocr_text=txt}
+  }catch(e){notify('Ошибка: '+e.message,'error')}
+}
+function resetOcrText(){
+  const doc=documents.find(d=>d.id===currentDocId);if(!doc||!doc.ocr_text)return;
+  document.getElementById('ocrEditor').innerText=doc.ocr_text;
+  notify('Изменения отменены','info')
+}
+async function runOcr(id){
+  showOcrStatus('⏳ Распознавание: запуск...');
+  try{const r=await fetch('/api/documents/'+id+'/ocr',{method:'POST'});const j=await r.json();if(j.ok)notify('OCR запущен','info');else{notify(j.error||'Ошибка','error');document.getElementById('detailStatus').innerHTML='';const btn=document.getElementById('ocrBtn');if(btn)btn.disabled=false}}catch(e){notify('Ошибка','error');document.getElementById('detailStatus').innerHTML='';const btn=document.getElementById('ocrBtn');if(btn)btn.disabled=false}
+}
+async function deleteDoc(id){
+  if(!confirm('Удалить документ?'))return;
+  try{await fetch('/api/documents/'+id,{method:'DELETE'});closeModal()}catch(e){notify('Ошибка','error')}
+}
+async function splitPdf(id){
+  if(!confirm('Разделить PDF на отдельные страницы? Каждая страница станет отдельным документом.'))return;
+  try{
+    const btn=document.getElementById('splitPdfBtn');btn.disabled=true;btn.textContent='⏳ Разделение...';
+    const r=await fetch('/api/documents/'+id+'/split',{method:'POST'});
+    const j=await r.json();
+    if(j.ok){notify('PDF разделён на '+j.total+' страниц','success');closeModal()}
+    else notify(j.message||'Ошибка','error');
+    btn.disabled=false
+  }catch(e){notify('Ошибка соединения','error')}
+}
+// ═══════════ AI CHAT ═══════════
+function askAI(){
+  const chat=document.getElementById('aiChat');
+  chat.classList.toggle('hidden');
+  if(!chat.classList.contains('hidden'))document.getElementById('aiQuestion').focus()
+}
+async function sendAI(){
+  const q=document.getElementById('aiQuestion');
+  const msg=q.value.trim();if(!msg)return;
+  const box=document.getElementById('aiMessages');
+  // Показываем вопрос
+  box.innerHTML+='<div style="padding:6px 10px;background:var(--bg4);border-radius:8px;margin-bottom:6px;text-align:right;color:var(--blue)">👤 '+esc(msg)+'</div>';
+  // Показываем ожидание
+  box.innerHTML+='<div id="aiWait" style="padding:6px 10px;color:var(--text3);font-size:12px">⏳ ИИ думает...</div>';
+  box.scrollTop=box.scrollHeight;
+  q.value='';q.disabled=true;
+  try{
+    const r=await fetch('/api/ai/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({doc_id:currentDocId,question:msg})});
+    const j=await r.json();
+    document.getElementById('aiWait').remove();
+    if(j.ok){
+      box.innerHTML+='<div style="padding:6px 10px;background:var(--bg3);border-radius:8px;margin-bottom:6px">🤖 '+esc(j.answer)+'</div>'
+    }else{
+      box.innerHTML+='<div style="padding:6px 10px;background:var(--bg3);border-radius:8px;margin-bottom:6px;color:var(--red)">❌ '+esc(j.message||'Ошибка')+'</div>'
+    }
+    box.scrollTop=box.scrollHeight
+  }catch(e){
+    const w=document.getElementById('aiWait');if(w)w.remove();
+    box.innerHTML+='<div style="padding:6px 10px;background:var(--bg3);border-radius:8px;margin-bottom:6px;color:var(--red)">❌ '+esc(e.message)+'</div>'
+  }finally{q.disabled=false;q.focus()}
+}
+// Enter отправляет вопрос
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&document.activeElement===document.getElementById('aiQuestion'))sendAI()});
+function closeModal(){
+  const dm=document.getElementById('detailModal');
+  dm.style.display='none';dm.classList.remove('open');currentDocId=null
+}
+
+// ═══════════ FILE UPLOAD ═══════════
+let uploadQueue=[],uploading=false;
+document.getElementById('fileInput').addEventListener('change',function(){
+  uploadQueue=[...this.files];this.value='';if(!uploading)processQueue()
+});
+// Drag & drop
+document.addEventListener('dragover',function(e){e.preventDefault();document.getElementById('dropOverlay').classList.add('show')});
+document.addEventListener('dragleave',function(e){if(e.target===document||!e.relatedTarget)document.getElementById('dropOverlay').classList.remove('show')});
+document.addEventListener('drop',function(e){e.preventDefault();const ov=document.getElementById('dropOverlay');ov.classList.remove('show');const files=[...e.dataTransfer.files].filter(f=>{const t=f.name.split('.').pop().toLowerCase();return['pdf','png','jpg','jpeg','tiff','bmp'].includes(t)});if(files.length){uploadQueue=files;if(!uploading)processQueue()}else notify('Файлы не поддерживаются','error')});
+async function processQueue(){
+  uploading=true;const el=document.getElementById('uploadProgress');el.classList.remove('hidden');
+  for(let i=0;i<uploadQueue.length;i++){
+    const file=uploadQueue[i];document.getElementById('uploadStatus').textContent='Загрузка: '+file.name+' ('+(i+1)+'/'+uploadQueue.length+')';
+    document.getElementById('uploadBar').style.width=(((i)/uploadQueue.length)*100)+'%';
+    const form=new FormData();form.append('file',file);
+    try{const r=await fetch('/api/upload',{method:'POST',body:form});if(!r.ok){const e=await r.json();notify('Ошибка: '+file.name,'error')}}catch(e){notify('Ошибка загрузки','error')}
+  }
+  document.getElementById('uploadBar').style.width='100%';document.getElementById('uploadStatus').textContent='Готово';
+  el.classList.add('hidden');uploadQueue=[];uploading=false
+}
+
+// ═══════════ PREVIEW ═══════════
+let previewPages=[],previewPage=0;
+async function loadPreview(id){
+  const el=document.getElementById('tabPreview');
+  el.innerHTML='<div style="text-align:center;color:var(--text2);padding:20px">⏳ Загрузка...</div>';
+  try{
+    const r=await fetch('/api/documents/'+id+'/preview');
+    if(!r.ok){el.innerHTML='<div style="text-align:center;color:var(--red);padding:20px">Ошибка загрузки</div>';return}
+    const data=await r.json();
+    if(data.error){el.innerHTML='<div style="text-align:center;color:var(--red);padding:20px">'+esc(data.error)+'</div>';return}
+    previewPages=data.pages||[];previewPage=0;
+    renderPreview();document.getElementById('tabPreview').classList.remove('hidden')
+  }catch(e){el.innerHTML='<div style="text-align:center;color:var(--red);padding:20px">Ошибка загрузки</div>'}
+}
+function renderPreview(){
+  if(previewPages.length===0){document.getElementById('tabPreview').innerHTML='<div style="text-align:center;color:var(--text3);padding:20px">Нет страниц для отображения</div>';return}
+  let html='<div class="preview-area">';
+  html+='<img src="'+previewPages[previewPage]+'" onclick="openLightbox(this.src)" style="max-width:100%">';
+  html+='<div class="preview-nav"><button class="btn btn-sm" onclick="prevPage()" '+(previewPage===0?'disabled':'')+'>◀</button><span>Стр. '+(previewPage+1)+' из '+previewPages.length+'</span><button class="btn btn-sm" onclick="nextPage()" '+(previewPage===previewPages.length-1?'disabled':'')+'>▶</button></div></div>';
+  document.getElementById('tabPreview').innerHTML=html
+}
+function nextPage(){if(previewPage<previewPages.length-1){previewPage++;renderPreview()}}
+function prevPage(){if(previewPage>0){previewPage--;renderPreview()}}
+function openLightbox(src){
+  const lb=document.getElementById('lightbox'),img=document.getElementById('lightboxImg');
+  img.onload=function(){img.style.maxWidth='95%';img.style.maxHeight='95%';img.style.width='';img.style.height='';img.style.cursor='zoom-in';img.classList.remove('zoomed')};
+  img.src=src;lb.classList.add('open');lb.style.display='flex';lb.scrollTop=0;lb.scrollLeft=0
+}
+// Toggle zoom in lightbox
+function closeLightbox(){
+  const lb=document.getElementById('lightbox');
+  lb.style.display='none';lb.classList.remove('open')
+}
+document.getElementById('lightboxImg').addEventListener('click',function(e){
+  e.stopPropagation();
+  if(this.classList.contains('zoomed')){
+    // Zoomed → zoom out
+    this.style.maxWidth='95%';this.style.maxHeight='95%';
+    this.style.width='';this.style.height='';
+    this.style.cursor='zoom-in';this.classList.remove('zoomed');
+    this.parentElement.style.display='flex'
+  }else{
+    // Not zoomed → zoom in
+    this.style.maxWidth='none';this.style.maxHeight='none';
+    this.style.width='auto';this.style.height='auto';
+    this.style.cursor='grab';this.classList.add('zoomed');
+    this.parentElement.style.display='block';
+    this.parentElement.scrollTop=0;this.parentElement.scrollLeft=0
+  }
+});
+// Escape closes lightbox — handled in the main keydown listener above
+
+// Drag-to-pan when zoomed
+(function(){
+  let isDown=false,startX,startY,scrollLeft,scrollY,img=document.getElementById('lightboxImg');
+  img.addEventListener('mousedown',function(e){
+    if(!this.classList.contains('zoomed'))return;
+    isDown=true;startX=e.pageX-this.parentElement.offsetLeft;startY=e.pageY-this.parentElement.offsetTop;
+    scrollLeft=this.parentElement.scrollLeft;scrollY=this.parentElement.scrollTop;
+    this.style.cursor='grabbing';e.preventDefault()
+  });
+  img.addEventListener('mouseleave',function(){if(isDown){isDown=false;if(this.classList.contains('zoomed'))this.style.cursor='grab'}});
+  img.addEventListener('mouseup',function(){if(isDown){isDown=false;if(this.classList.contains('zoomed'))this.style.cursor='grab'}});
+  img.addEventListener('mousemove',function(e){
+    if(!isDown)return;e.preventDefault();
+    const x=e.pageX-this.parentElement.offsetLeft,y=e.pageY-this.parentElement.offsetTop;
+    const walk=(x-startX)*1.5,walkY=(y-startY)*1.5;
+    this.parentElement.scrollLeft=scrollLeft-walk;this.parentElement.scrollTop=scrollY-walkY
+  });
+// Mouse wheel zoom in lightbox
+img.addEventListener('wheel',function(e){
+  e.preventDefault();
+  const lb=this.parentElement;
+  if(e.deltaY<0){
+    // Zoom in
+    if(!this.classList.contains('zoomed')){
+      this.style.maxWidth='none';this.style.maxHeight='none';
+      this.style.width='auto';this.style.height='auto';
+      this.style.cursor='grab';this.classList.add('zoomed');
+      lb.style.display='block';
+    }
+    // Increase size
+    const cw=this.naturalWidth*1.2,ch=this.naturalHeight*1.2;
+    this.style.width=cw+'px';this.style.height='auto'
+  }else{
+    // Zoom out
+    if(this.style.width){
+      const cw=parseInt(this.style.width)||this.naturalWidth*2;
+      if(cw<800){// Minimum size reached, go to fit
+        this.style.maxWidth='95%';this.style.maxHeight='95%';
+        this.style.width='';this.style.height='';
+        this.style.cursor='zoom-in';this.classList.remove('zoomed');
+        lb.style.display='flex'
+      }else{
+        this.style.width=(cw*0.8)+'px';this.style.height='auto'
+      }
+    }
+  }
+},{passive:false});
+})();
+
+// ═══════════ STATISTICS ═══════════
+function openStats(){
+  const modal=document.getElementById('statsModal');
+  modal.classList.add('open');modal.style.display='flex';
+  loadStats()
+}
+async function loadStats(){
+  const el=document.getElementById('statsContent');
+  el.innerHTML='<div style="text-align:center;padding:20px;color:var(--text3)">⏳ Загрузка...</div>';
+  try{
+    const r=await fetch('/api/statistics');if(!r.ok)throw new Error(r.statusText);
+    const s=(await r.json());
+    // Типы документов
+    const typeNames={'all':'Все','analysis':'📊 Анализ','prescription':'💊 Рецепт','diagnosis':'📋 Диагноз','radiology':'🩻 Снимок','discharge':'📄 Выписка','other':'📁 Другое'};
+    // Размер
+    function fmtSize(b){if(!b)return'0 Б';const u=['Б','КБ','МБ','ГБ'];let i=0;let s=b;while(s>=1024&&i<3){s/=1024;i++}return s.toFixed(i>0?1:0)+' '+u[i]}
+    // Бары по типу
+    let typeBars='';const maxType=Math.max(...Object.values(s.by_type),1);
+    Object.entries(typeNames).filter(([k])=>k!=='all').forEach(([k,label])=>{
+      const cnt=s.by_type[k]||0,w=(cnt/maxType*100).toFixed(0);
+      typeBars+='<div class="stat-row"><span style="width:120px">'+label+'</span><div class="bar"><div class="bar-fill" style="width:'+w+'%"></div></div><span class="bar-count">'+cnt+'</span></div>'
+    });
+    // Бары по месяцам (последние 12)
+    let monthBars='';
+    const months=s.by_month||[];const maxMon=Math.max(...months.map(m=>m.count),1);
+    months.slice(-12).forEach(m=>{
+      const w=(m.count/maxMon*100).toFixed(0);
+      monthBars+='<div class="stat-month"><span class="month">'+m.month+'</span><div class="bar"><div class="bar-fill" style="width:'+w+'%"></div></div><span style="font-size:12px;color:var(--text2);width:24px;text-align:right">'+m.count+'</span></div>'
+    });
+    el.innerHTML='<div class="stat-grid"><div class="stat-card"><span class="num">'+s.total+'</span><span class="lbl">Всего документов</span></div><div class="stat-card green"><span class="num">'+s.ocr_done+'</span><span class="lbl">Текст распознан</span></div><div class="stat-card orange"><span class="num">'+s.ocr_pending+'</span><span class="lbl">Ожидает OCR</span></div><div class="stat-card"><span class="num">'+fmtSize(s.total_size)+'</span><span class="lbl">Занято места</span></div></div><div class="stat-section"><h4>📂 По типам</h4>'+typeBars+'</div>'+((monthBars)?'<div class="stat-section"><h4>📅 По месяцам</h4>'+monthBars+'</div>':'')
+  }catch(e){
+    el.innerHTML='<div style="text-align:center;padding:20px;color:var(--red)">❌ Ошибка загрузки статистики: '+esc(e.message)+'</div>'
+  }
+}
+// Кнопка статистики
+document.getElementById('statsBtn').addEventListener('click',openStats);
+document.getElementById('normalizeBtn').addEventListener('click',async function(){
+  if(!confirm('Нормализовать ФИО во всех документах к формату "Фамилия И.О."?'))return;
+  try{const r=await fetch('/api/normalize-names',{method:'POST'});const j=await r.json();
+    if(j.ok){notify('✅ Нормализовано: '+j.updated+' документов','success');location.reload()}
+    else notify('Ошибка: '+(j.detail||'Неизвестная ошибка'),'error')
+  }catch(e){notify('Ошибка: '+e.message,'error')}
+});
+
+// ═══════════ SETTINGS ═══════════
+function openSettings(){
+  const modal=document.getElementById('settingsModal');
+  modal.classList.add('open');modal.style.display='flex';
+  loadLLMSettings();checkOCRStatus()
+}
+const PROVIDERS={
+  ollama:{url:'http://127.0.0.1:11434/v1',model:'llama3'},
+  lmstudio:{url:'http://127.0.0.1:1234/v1',model:''},
+  openai:{url:'https://api.openai.com/v1',model:'gpt-4o-mini'},
+  mistral:{url:'https://api.mistral.ai/v1',model:'mistral-small-latest'},
+  openrouter:{url:'https://openrouter.ai/api/v1',model:'openai/gpt-4o-mini'},
+  custom:{url:'',model:''}
+};
+function fillProvider(p){
+  const info=PROVIDERS[p]||PROVIDERS.custom;
+  document.getElementById('set_llm_url').value=info.url;
+  if(info.model&&!document.getElementById('set_llm_model').value)
+    document.getElementById('set_llm_model').value=info.model;
+}
+async function loadLLMSettings(){
+  try{
+    const r=await fetch('/api/settings/llm');if(!r.ok)return;
+    const s=await r.json();
+    if(s.url){
+      document.getElementById('set_llm_url').value=s.url;
+      const sel=document.getElementById('set_llm_provider');
+      let matched='custom';
+      for(const[k,v]of Object.entries(PROVIDERS)){
+        if(v.url&&s.url.includes(v.url.replace('http://','').replace('https://','').replace('/v1',''))){
+          matched=k;break
+        }
+      }
+      sel.value=matched;
+    }
+    if(s.model)document.getElementById('set_llm_model').value=s.model;
+    if(s.key)document.getElementById('set_llm_key').value=s.key
+  }catch(e){}
+}
+document.getElementById('set_llm_provider').addEventListener('change',function(){fillProvider(this.value)});
+async function saveLLMSettings(){
+  const d={url:document.getElementById('set_llm_url').value.trim(),model:document.getElementById('set_llm_model').value.trim(),key:document.getElementById('set_llm_key').value.trim()};
+  try{const r=await fetch('/api/settings/llm',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+    if(r.ok)notify('Настройки сохранены','success');else notify('Ошибка сохранения','error')
+  }catch(e){notify('Ошибка: '+e.message,'error')}
+}
+async function testLLMConnection(){
+  const el=document.getElementById('llmTestResult');el.textContent='⏳ Проверка...';
+  const d={url:document.getElementById('set_llm_url').value.trim(),model:document.getElementById('set_llm_model').value.trim(),key:document.getElementById('set_llm_key').value.trim()};
+  try{
+    const r=await fetch('/api/settings/llm/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+    const j=await r.json();
+    if(j.ok){el.textContent='✅ '+j.message;el.style.color='var(--green)'}
+    else{el.textContent='❌ '+j.message;el.style.color='var(--red)'}
+  }catch(e){el.textContent='❌ '+e.message;el.style.color='var(--red)'}
+}
+function printDoc(){
+  const doc=documents.find(d=>d.id===currentDocId);if(!doc)return;
+  const div=document.createElement('div');div.className='print-area';
+  div.innerHTML='<h1 style="font-size:18pt;margin-bottom:12px">'+esc(doc.file_name)+'</h1>'+
+    '<table style="margin-bottom:12px"><tr><td><b>Тип:</b> '+tlabel(doc.doc_type)+'</td><td><b>Дата:</b> '+(doc.doc_date||'—')+'</td></tr>'+
+    '<tr><td><b>Пациент:</b> '+(doc.patient||'—')+'</td><td><b>Врач:</b> '+(doc.doctor||'—')+'</td></tr>'+
+    '<tr><td><b>Клиника:</b> '+(doc.clinic||'—')+'</td><td><b>Специализация:</b> '+(doc.doctor_spec||'—')+'</td></tr></table>'+
+    '<h3 style="font-size:14pt;margin-bottom:8px">📝 Текст документа</h3><pre style="white-space:pre-wrap;font-size:10pt;line-height:1.4">'+esc(doc.ocr_text||'Текст не распознан')+'</pre>';
+  document.body.appendChild(div);
+  setTimeout(function(){window.print();document.body.removeChild(div)},200)
+}
+async function checkOCRStatus(){
+  const line=document.getElementById('ocrStatusLine');
+  const btn=document.getElementById('installOcrBtn');
+  const res=document.getElementById('ocrInstallResult');
+  try{
+    const r=await fetch('/api/settings/ocr-status');
+    const d=await r.json();
+    if(d.installed){
+      line.innerHTML='<span style="color:var(--green)">✅ EasyOCR установлен</span>';
+      btn.style.display='none'
+    }else if(d.install_status==='installing'){
+      line.innerHTML='<span style="color:var(--orange)">⏳ Установка... '+esc(d.install_message)+'</span>';
+      btn.disabled=true;
+      res.textContent='Подождите...';
+      setTimeout(checkOCRStatus,3000)
+    }else if(d.install_status==='done'){
+      line.innerHTML='<span style="color:var(--green)">✅ EasyOCR установлен! Перезагрузите приложение.</span>';
+      btn.style.display='none'
+    }else if(d.install_status==='error'){
+      line.innerHTML='<span style="color:var(--red)">❌ '+esc(d.install_message)+'</span>';
+      btn.disabled=false
+    }else{
+      line.innerHTML='<span style="color:var(--text3)">EasyOCR не установлен. Установите для распознавания текста.</span>';
+      btn.style.display='inline-flex'
+    }
+  }catch(e){line.innerHTML='<span style="color:var(--text3)">Не удалось проверить статус</span>'}
+}
+async function installOCR(){
+  const btn=document.getElementById('installOcrBtn');
+  const res=document.getElementById('ocrInstallResult');
+  btn.disabled=true;res.textContent='⏳ Запуск...';
+  try{
+    const r=await fetch('/api/settings/install-ocr',{method:'POST'});
+    const d=await r.json();
+    if(!d.ok){res.textContent='❌ '+d.message;btn.disabled=false;return}
+    res.textContent='⏳ Установка запущена (5-15 мин)';
+    setTimeout(checkOCRStatus,2000)
+  }catch(e){res.textContent='❌ Ошибка соединения';btn.disabled=false}
+}
+
+function closeSettings(){document.getElementById('settingsModal').style.display='none';document.getElementById('settingsModal').classList.remove('open')}
+document.getElementById('settingsBtn').addEventListener('click',openSettings);
+
+// ─── OCR Engine ─────────────────────────────────────
+async function loadOcrEngineSetting(){
+  try{
+    const r=await fetch('/api/settings/ocr-engine');
+    if(!r.ok)return;
+    const s=await r.json();
+    const sel=document.getElementById('set_ocr_engine');
+    if(sel&&s.ocr_engine)sel.value=s.ocr_engine;
+  }catch(e){}
+}
+async function saveOcrEngineSetting(){
+  const sel=document.getElementById('set_ocr_engine');
+  if(!sel)return;
+  try{
+    await fetch('/api/settings/ocr-engine',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({ocr_engine:sel.value})});
+    notify('Движок OCR изменён: '+sel.options[sel.selectedIndex].text,'success');
+  }catch(e){notify('Ошибка сохранения движка OCR','error')}
+}
+setTimeout(function(){
+  const sel=document.getElementById('set_ocr_engine');
+  if(sel)sel.addEventListener('change',saveOcrEngineSetting);
+},500);
+// Загружаем настройку при открытии (в openSettings уже вызывается)
+// Чтобы не плодить запросы, переопределим openSettings
+const _origOpenSettings=openSettings;
+openSettings=function(){
+  _origOpenSettings();
+  loadOcrEngineSetting()
+};
+
+document.getElementById('exportBtn').addEventListener('click',function(){document.getElementById('transferModal').style.display='flex';document.getElementById('transferModal').classList.add('open')});document.getElementById('transferModalClose').addEventListener('click',function(){document.getElementById('transferModal').style.display='none';document.getElementById('transferModal').classList.remove('open')});document.getElementById('importFileInput').addEventListener('change',async function(){const f=this.files[0];if(!f)return;if(!confirm('Импортировать данные из '+f.name+'?')){this.value='';return}const fd=new FormData();fd.append('file',f);const el=document.getElementById('importResult');el.textContent='⏳ Импорт...';try{const r=await fetch('/api/import',{method:'POST',body:fd});const j=await r.json();if(j.ok){el.textContent='✅ '+j.message;setTimeout(()=>location.reload(),1500)}else el.textContent='❌ '+(j.detail||'Ошибка')}catch(e){el.textContent='❌ Ошибка соединения'}});
+// Импорт через скрытый input
+const importInput=document.createElement('input');importInput.type='file';importInput.accept='.zip';importInput.style.display='none';
+importInput.addEventListener('change',async function(){
+  const file=this.files[0];if(!file)return;
+  if(!confirm('Импортировать данные из '+file.name+'? Текущие файлы с такими же именами будут заменены.')){this.value='';return}
+  const form=new FormData();form.append('file',file);
+  try{
+    const r=await fetch('/api/import',{method:'POST',body:form});
+    const j=await r.json();
+    if(j.ok){notify(j.message||'Импорт завершён','success');setTimeout(()=>location.reload(),1500)}
+    else notify(j.detail||'Ошибка импорта','error')
+  }catch(e){notify('Ошибка соединения','error')}
+  this.value=''
+});
+document.body.appendChild(importInput);
+
+document.getElementById('detailModal').addEventListener('click',function(e){if(e.target===this)closeModal()});
+document.getElementById('modalCloseBtn').addEventListener('click',function(e){e.stopPropagation();closeModal()});
+
+// Pre-fetch users for login screen
+fetch('/api/auth/users').then(function(r){return r.json()}).then(function(d){window.__USERS__=d&&d.users?d.users:[]}).catch(function(){});
+// ═══════════ STARTUP ═══════════
+checkAuth();
+
+// ═══════════ CUSTOM CATEGORIES ═══════════
+function loadCustomCategories(){
+  try{
+    const raw=localStorage.getItem('meddoc_custom_categories');
+    return raw?JSON.parse(raw):[]
+  }catch(e){return []}
+}
+function saveCustomCategories(cats){
+  try{localStorage.setItem('meddoc_custom_categories',JSON.stringify(cats))}catch(e){}
+}
+function renderCustomCategories(){
+  const el=document.getElementById('customCategoriesList');
+  if(!el)return;
+  const cats=loadCustomCategories();
+  if(!cats.length){el.innerHTML='<span style="font-size:11px;color:var(--text3)">Нет пользовательских категорий</span>';return}
+  el.innerHTML=cats.map(function(c,i){return '<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:4px;border-radius:var(--r-sm);background:var(--bg3);font-size:12px"><span>'+c.icon+'</span><span style="flex:1">'+esc(c.label)+'</span><button class="btn btn-sm" style="padding:2px 8px;font-size:11px;background:var(--bg2);color:var(--text)" onclick="editCustomCategory('+i+')" title="Редактировать">✏️</button><button class="btn btn-sm" style="padding:2px 8px;font-size:11px;background:var(--red);color:#fff" onclick="removeCustomCategory('+i+')" title="Удалить">✕</button></div>'}).join('')
+}
+function toggleIconPicker(e){
+  e.stopPropagation();
+  var popup=document.getElementById('iconPickerPopup');
+  var vis=popup.style.display==='block';
+  if(vis){popup.style.display='none'}else{popup.style.display='block'}
+}
+function pickIcon(el){
+  document.getElementById('iconPickerPopup').querySelectorAll('.ipick').forEach(function(e){e.classList.remove('ipick-active')});
+  el.classList.add('ipick-active');
+  var icon=el.getAttribute('data-icon');
+  document.getElementById('newCatIcon').value=icon;
+  document.getElementById('iconPickerBtn').textContent=icon;
+  document.getElementById('iconPickerPopup').style.display='none'
+}
+// Close icon picker when clicking outside
+document.addEventListener('click',function(e){
+  var picker=document.getElementById('iconPickerPopup');
+  if(picker&&picker.style.display==='block'&&!e.target.closest('#iconPickerBtn')&&!e.target.closest('#iconPickerPopup')){
+    picker.style.display='none'
+  }
+});
+function addCustomCategory(){
+  const label=document.getElementById('newCatLabel').value.trim();
+  const icon=document.getElementById('newCatIcon').value.trim()||'📁';
+  if(!label){notify('Введите название категории','error');return}
+  const cats=loadCustomCategories();
+  if(cats.find(function(c){return c.label.toLowerCase()===label.toLowerCase()})){notify('Такая категория уже есть','error');return}
+  cats.push({label:label,icon:icon});
+  saveCustomCategories(cats);
+  renderCustomCategories();
+  renderCategoryFilters();
+  document.getElementById('newCatLabel').value='';
+  document.getElementById('newCatIcon').value='';
+  // Reset icon picker to default
+  document.getElementById('iconPickerPopup').querySelectorAll('.ipick').forEach(function(e){e.classList.remove('ipick-active')});
+  var def=document.getElementById('iconPickerPopup').querySelector('[data-icon="📁"]');
+  if(def)def.classList.add('ipick-active');
+  document.getElementById('iconPickerBtn').textContent='📁';
+  notify('Категория «'+label+'» добавлена','success')
+}
+function removeCustomCategory(idx){
+  const cats=loadCustomCategories();
+  if(idx>=0&&idx<cats.length){
+    const name=cats[idx].label;
+    cats.splice(idx,1);
+    saveCustomCategories(cats);
+    renderCustomCategories();
+    renderCategoryFilters();
+    notify('Категория «'+name+'» удалена','success')
+  }
+}
+function editCustomCategory(idx){
+  const cats=loadCustomCategories();
+  if(idx<0||idx>=cats.length)return;
+  const c=cats[idx];
+  const newLabel=prompt('Новое название категории:',c.label);
+  if(newLabel&&newLabel.trim()){
+    cats[idx].label=newLabel.trim();
+    const newIcon=prompt('Новая иконка (1-2 символа):',c.icon);
+    if(newIcon&&newIcon.trim())cats[idx].icon=newIcon.trim();
+    saveCustomCategories(cats);
+    renderCustomCategories();
+    renderCategoryFilters();
+    notify('Категория обновлена','success')
+  }
+}
+function renderCategoryFilters(){
+  const el=document.getElementById('sidebarFilters');
+  if(!el)return;
+  // Remove old custom filter items
+  el.querySelectorAll('.fi-custom').forEach(function(e){e.remove()});
+  const cats=loadCustomCategories();
+  cats.forEach(function(c){
+    const span=document.createElement('span');
+    span.className='fi fi-custom';
+    span.dataset.filter=c.label;
+    span.title='Пользовательская категория: '+c.label;
+    span.textContent=c.icon+' '+c.label;
+    span.addEventListener('click',function(){setFilter(c.label)});
+    el.appendChild(span)
+  })
+}
+// Override setFilter to handle custom categories
+const origSetFilter = window.setFilter || function(f){window.currentFilter=f;renderTimeline()};
+window.setFilter = function(f){
+  currentTag=''; // сбрасываем тег
+  document.querySelectorAll('#sidebarFilters .fi').forEach(function(e){e.classList.toggle('active',e.dataset.filter===f)});
+  document.querySelectorAll('#sidebarTagFilters .tg').forEach(function(e){e.classList.remove('active')});
+  window.currentFilter=f;
+  renderTimeline()
+};
+
+// ═══════════ THEME ═══════════
+// Global functions for inline onclick handlers
+function toggleTheme(e){
+  if(e)e.stopPropagation();
+  var t=document.body.classList.contains('theme-light')?'dark':'light';
+  document.body.classList.toggle('theme-light',t==='light');
+  document.body.classList.toggle('theme-dark',t!=='light');
+  var label=t==='light'?'☀️':'🌙';
+  var btn=document.getElementById('themeToggleSettings');
+  if(btn){btn.innerHTML=label+' Переключить тему';btn.title='Сменить тему: '+(t==='light'?'тёмная':'светлая')}
+  try{localStorage.setItem('meddoc_theme',t)}catch(e){}
+}
+(function(){
+  function setTheme(t){
+    document.body.classList.toggle('theme-light',t==='light');
+    document.body.classList.toggle('theme-dark',t!=='light');
+    var label=t==='light'?'☀️':'🌙';
+    var btn=document.getElementById('themeToggleSettings');
+    if(btn){btn.innerHTML=label+' Переключить тему';btn.title='Сменить тему: '+(t==='light'?'тёмная':'светлая')}
+    try{localStorage.setItem('meddoc_theme',t)}catch(e){}
+  }
+  var saved=localStorage.getItem('meddoc_theme')||'dark';
+  setTheme(saved);
+  // Note: inline onclick="toggleTheme(event)" on the button handles user clicks
+})();
+
+
+// ═══════════ HINTS ═══════════
+// Global function for inline onclick handler
+function showHints(){
+  try{
+    hintIndex = 0
+    var ov=document.getElementById('hintsOverlay')
+    if(!ov){notify('Ошибка: #hintsOverlay не найден','error');return}
+    ov.style.display = 'flex'
+    if(typeof showHint!=='function'){notify('Ошибка: showHint не определена','error');return}
+    showHint(0)
+  }catch(e){var _err='Ошибка подсказок: '+e.message+' (HINTS='+(typeof HINTS)+' showHint='+(typeof showHint)+')';notify(_err,'error');alert(_err)}
+}
+const HINTS = [
+  {title:"👋 Добро пожаловать в MedDoc!",text:"Это приложение для хранения и поиска медицинских документов. Все данные хранятся локально и зашифрованы.",tip:"Никакие данные не покидают ваш компьютер."},
+  {title:"📤 Загрузка документов",text:"Нажмите «Загрузить» в панели инструментов или просто перетащите PDF/изображение в окно. После загрузки можно запустить распознавание текста."},
+  {title:"🔍 Распознавание текста (OCR)",text:"Нажмите «Распознать текст» в карточке документа. OCR работает на вашем компьютере — данные никуда не отправляются.",tip:"Если OCR ещё не установлен — нажмите ⚙️ → «Установить EasyOCR». Процесс займёт несколько минут."},
+  {title:"🏷️ Разметка документа",text:"Выделите текст в окне OCR и нажмите кнопку 👤 Пациент, 👨‍⚕️ Врач или 📋 Диагноз — поле заполнится автоматически."},
+  {title:"⭐ Избранное и теги",text:"Нажмите ☆ на карточке, чтобы добавить в избранное. В карточке документа можно добавить теги — они помогут быстрее находить нужные записи."},
+  {title:"📑 Разделение PDF",text:"Если вы загрузили многостраничный PDF, откройте его и нажмите «Разделить PDF» — каждая страница станет отдельным документом."},
+  {title:"📦 Экспорт и импорт",text:"Нажмите 📦 чтобы скачать ZIP-архив для бэкапа. 📥 — загрузить архив обратно. Переносите данные между компьютерами без потерь."},
+  {title:"🤖 AI-помощник",text:"В карточке документа нажмите «Спросить ИИ», задайте вопрос по тексту — AI ответит на основе распознанного содержимого.",tip:"Настройте AI в ⚙️: укажите адрес Ollama, LM Studio или другого OpenAI-совместимого сервера."},
+]
+let hintIndex = 0
+function showHint(idx) {
+  const h = HINTS[idx]
+  const el = document.getElementById('hintsContent')
+  if(!el) return
+  el.innerHTML = '<h3>'+h.title+'</h3><p>'+h.text+'</p>'+(h.tip?'<div class="tip">💡 '+h.tip+'</div>':'')
+  var pb=document.getElementById('hintsPrevBtn');if(pb)pb.style.display=idx>0?'inline-flex':'none'
+  var nb=document.getElementById('hintsNextBtn');if(nb)nb.textContent=idx<HINTS.length-1?'Далее →':'✅ Готово'
+}
+try{
+  document.getElementById('helpBtn').addEventListener('click',function(){
+    hintIndex = 0
+    var _o=document.getElementById('hintsOverlay')
+    if(_o){_o.style.display='flex'}
+    showHint(0)
+  })
+}catch(e){}
+try{
+  document.getElementById('hintsCloseBtn').addEventListener('click',function(){
+  document.getElementById('hintsOverlay').style.display = 'none'
+  if(document.getElementById('hintsDontShow').checked){
+    try{localStorage.setItem('meddoc_hints_disabled','1')}catch(e){}
+  }
+})}catch(ex){}
+document.getElementById('hintsPrevBtn').addEventListener('click',function(){
+  if(hintIndex > 0){hintIndex--;showHint(hintIndex)}
+})
+document.getElementById('hintsNextBtn').addEventListener('click',function(){
+  if(hintIndex < HINTS.length-1){hintIndex++;showHint(hintIndex)}
+  else document.getElementById('hintsOverlay').style.display = 'none'
+})
+// First-time auto-show (only after login)
+try{
+  if(!localStorage.getItem('meddoc_hints_disabled') && !localStorage.getItem('meddoc_hints_seen')){
+    setTimeout(function(){document.getElementById('hintsOverlay').style.display='flex';showHint(0);localStorage.setItem('meddoc_hints_seen','1')},1500)
+  }
+}catch(e){}
+</script>
+</body></html>
